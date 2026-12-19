@@ -1,8 +1,8 @@
 name: Deploy Collection
 
-# runs whenever windows.bin is pushed to main.
-# the blob is already encrypted — this just uploads it to storage.
-# windows.yaml never touches this repo.
+# LEGACY WORKFLOW: the current public source is windows_v503.yaml and is validated by
+# validate-public-source.yml. This workflow is retained for historical reference only.
+# It is manual-only and must not be used as the public collection release path.
 #
 # secrets needed (Settings → Secrets and variables → Actions):
 #   FORGE_API_URL        — storage API base URL
@@ -10,10 +10,6 @@ name: Deploy Collection
 #   COLLECTION_BLOB_KEY  — storage key (e.g. windows_v380.bin)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'collections/windows.bin'
   workflow_dispatch:
 
 permissions:

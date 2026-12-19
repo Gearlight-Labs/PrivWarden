@@ -1,111 +1,100 @@
 # Contributing to PrivacyWarden
 
-If you want to add a hardening step, fix a bug, or improve the docs — great. Here's how.
+PrivacyWarden is a data-driven Windows hardening project. Contributions should make the collection easier to review, safer to understand, and more compatible with real creator workflows.
 
----
+## Source of truth
 
-## Adding a hardening step
+The current public source is [`collections/windows_v503.yaml`](../collections/windows_v503.yaml). Do not add new actions to the historical `collections/windows.yaml` path or to an encrypted blob. Private release and deployment files are maintained separately and must not be copied into this public repository.
 
-All steps live in [`collections/windows.yaml`](../collections/windows.yaml). Fork the repo, add your step, and open a pull request. The website and the CLI script both read from this file at runtime, so your step shows up in both automatically.
+Before changing a collection action, read the current reports in `docs/HARDENING_*.md` and the loader/generator implementation in the active website repository when behavior is involved. Keep the public change limited to public-safe source and documentation.
 
-### Step format
+## Action requirements
+
+Every action needs:
+
+- a unique stable `id`;
+- a human-readable `name` and specific `description`;
+- a valid category and profile assignment;
+- creator-compatibility notes when it can affect streaming, games, audio, video, networking, or accessibility;
+- explicit Apply, Check, and Undo payloads when it is automatic; and
+- a clear `manual: true` boundary when the user must perform the action themselves.
+
+Manual-only actions must remain visible guidance. Do not fill an empty payload with an automatic mutation merely to satisfy a validator, and do not hide a command or instruction because it requires human review.
+
+### Automatic action example
 
 ```yaml
-- id: NET12
-  name: "Your Step Name"
-  description: "One sentence explaining what this does and why it matters for streamers."
-  phase: network
-  recommend: standard          # standard | streamer | vtuber | paranoid | network | gaming
+- id: EXAMPLE01
+  name: "Example reversible setting"
+  description: "Explains the setting, its trade-off, and who should review it."
+  category: system
+  profiles:
+    - recommended
   tags:
-    - network
-    - privacy
-  manual: false                # true if this requires manual user action (e.g. app settings)
-  code: |
-    # PowerShell to APPLY this step
-    # Must be idempotent — safe to run multiple times
-    try {
-        # Your apply code here
-        Write-Host "    [OK] Description of what was done" -ForegroundColor Green
-    } catch {
-        Write-Host "    [WARN] Could not apply: $_" -ForegroundColor Yellow
-    }
-  checkCode: |
-    # PowerShell to VERIFY this step is applied (Audit mode)
-    # Must NOT make any changes to the system
-    $check = Get-ItemProperty -Path "HKLM:\..." -Name "..." -ErrorAction SilentlyContinue
-    if ($check.PropertyName -eq 0) {
-        Write-Host "    [OK] Step is applied" -ForegroundColor Green
-    } else {
-        Write-Host "    [MISSING] Step is not applied" -ForegroundColor Yellow
-    }
-  revertCode: |
-    # PowerShell to UNDO this step
-    # Must restore the system to its pre-hardening state
-    try {
-        # Your revert code here
-        Write-Host "    [OK] Step reverted" -ForegroundColor Green
-    } catch {
-        Write-Host "    [WARN] Could not revert: $_" -ForegroundColor Yellow
-    }
+    - system
+  manual: false
+  apply: |
+    # Idempotent PowerShell change.
+  check: |
+    # Read-only verification. Never mutate state here.
+  undo: |
+    # Restore the documented prior/default state where possible.
 ```
 
-### Required fields
+### Manual-only example
 
-| Field | Required | Notes |
-|---|---|---|
-| `id` | Yes | Unique ID (e.g. NET12, TEL09). Follow the existing naming convention for the phase. |
-| `name` | Yes | Short human-readable name |
-| `description` | Yes | One sentence — what it does and why it matters |
-| `phase` | Yes | `network`, `telemetry`, `system`, `malware`, `browser`, `advanced`, `threat` |
-| `recommend` | Yes | Which profile(s) include this step |
-| `code` | Yes | Apply code |
-| `checkCode` | Yes | Audit/verify code — read-only, no changes |
-| `revertCode` | Yes | Undo code — restore pre-hardening state |
-| `tags` | No | Array of tags for filtering |
-| `manual` | No | `true` if the step requires manual user action |
-
----
-
-## Code standards
-
-**Apply code:** Must be idempotent (safe to run multiple times). Use `try/catch` with `Write-Host` status messages. Print `[OK]` on success, `[WARN]` on non-critical failure, `[ERROR]` on critical failure.
-
-**Check code:** Must never modify the system. Read-only verification only. Print `[OK]` if the hardening is applied, `[MISSING]` if it's not. Handle null/missing registry paths gracefully with `Test-Path`.
-
-**Revert code:** Must restore the system to its pre-hardening state. Use `try/catch` with `Write-Host` status messages.
-
----
-
-## Testing your step
-
-Test all three modes before submitting. Use `-Local` to run against your local YAML without pushing to GitHub first:
-
-```powershell
-# 1. Apply
-.\scripts\Setup-PrivacyWarden-Hardening.ps1 -Local
-# Should show [OK] for your step
-
-# 2. Audit
-.\scripts\Setup-PrivacyWarden-Hardening.ps1 -Local -Check
-# Should show [OK] after applying
-
-# 3. Undo
-.\scripts\Setup-PrivacyWarden-Hardening.ps1 -Local -Undo
-# Should revert your step
-
-# 4. Audit again
-.\scripts\Setup-PrivacyWarden-Hardening.ps1 -Local -Check
-# Should show [MISSING] after undoing
+```yaml
+- id: MANUAL01
+  name: "Review an application privacy setting"
+  description: "Open the application and confirm the privacy setting yourself."
+  category: creator
+  profiles:
+    - streamer
+  tags:
+    - manual
+  manual: true
+  guidance: |
+    # Human-readable instructions. No automatic Apply/Check/Undo mutation.
 ```
 
----
+Use the exact field names and schema already present in the current collection. The examples above describe the boundary; copy an existing current action when adding a real change.
 
-## Pull request guidelines
+## Safety and creator compatibility
 
-One step per PR unless the steps are closely related. Include your test results in the PR description. Reference any relevant CVEs, Microsoft documentation, or threat intelligence if applicable. Don't break existing steps.
+A hardening action must state meaningful trade-offs. Consider OBS, capture cards, microphones, cameras, virtual devices, Discord, anti-cheat, launchers, VPNs, printers, Bluetooth, remote support, accessibility, and local development.
 
----
+Do not describe a profile as universally safe. Do not claim that static validation proves runtime compatibility. Avoid disabling a service or feature merely because it is uncommon; explain the dependency and the recovery path.
 
-## Questions
+## Validation before opening a pull request
 
-Open a [GitHub issue](https://github.com/Gearlight-Labs/PrivacyWarden/issues) or email gearlightlabs@gmail.com.
+From a Node.js environment with the repository’s dependencies available, run the public validators against the changed collection:
+
+```bash
+node scripts/validate-reviewed-collection.mjs collections/windows_v503.yaml
+node scripts/review-hardening-commands.mjs \
+  collections/windows_v503.yaml /tmp/HARDENING_COMMAND_INVENTORY.md
+node scripts/validate-generated-hardening-scripts.mjs \
+  collections/windows_v503.yaml /tmp/HARDENING_GENERATED_SCRIPT_VALIDATION.md
+```
+
+Also run:
+
+```bash
+git diff --check
+```
+
+These checks inspect YAML and generated text. They do not execute PowerShell. Runtime testing belongs on a disposable supported Windows system, with backups and a recovery plan.
+
+## Pull request checklist
+
+Describe:
+
+- what changed and why;
+- whether the action is automatic or manual-only;
+- the Apply, Check, and Undo behavior;
+- Windows-version and application compatibility assumptions;
+- creator or gaming trade-offs;
+- how the change was statically validated; and
+- what still requires Windows runtime testing.
+
+Keep one coherent change per pull request. Do not include private website source, deployment scripts, credentials, storage endpoints, owner-console code, or unrelated editorial changes.

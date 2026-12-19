@@ -1,207 +1,68 @@
 # PrivacyWarden User Guide
 
+PrivacyWarden is a review-first hardening tool. It can generate Windows guidance and reversible actions, but it cannot know every dependency on your computer. Read the selected source and keep a recovery path before applying changes.
+
 ## Before you start
 
-**Create a Windows restore point first.** Seriously. Go to Start → "Create a restore point" → Create. Takes 30 seconds. If something breaks you'll be glad you did it.
+- Use a disposable supported Windows installation for first testing.
+- Create a restore point and keep a backup of important work.
+- Note your OBS, audio, video, VPN, Bluetooth, printer, remote-support, accessibility, and gaming requirements.
+- Do not apply a profile merely because it is larger.
 
-PrivacyWarden makes real changes to your system — registry keys, services, firewall rules, the hosts file. Most of it is reversible with Undo mode, but your system is your system. Every setup is different. Read what each step does before you apply it.
+## Use the guided tool
 
----
+Open [privwarden.org/tool](https://privwarden.org/tool), select a profile, and inspect each selected action.
 
-## Using the website
+### Review
 
-The easiest way is through **[privwarden.org](https://privwarden.org)**.
+Read the action name, description, category, tags, compatibility notes, and source payload. Identify actions that could affect creator software, games, networking, or shared-device workflows.
 
-### Step 1: Pick a profile
+### Check/Audit
 
-Don't just click "Select All." The profiles are there because different people need different things.
+Generate or run the read-only check path first where available. Check/Audit reports current state; it must not be treated as Apply. Some changes need a reboot before their state is visible.
 
-| Profile | Who it's for |
-|---|---|
-| **Minimal** | Absolute bare minimum — just the most critical steps |
-| **Recommended** | Good starting point for most people |
-| **Network & Privacy** | Just the network and telemetry stuff |
-| **Streamer** | Active streamers — won't break OBS or streaming tools |
-| **IRL Streamer** | IRL/outdoor streamers — location, Wi-Fi, EXIF, and stream key protections on top of Streamer |
-| **VTuber Gaming** | VTubers who also game — Discord, browser, identity, AC-safe |
-| **Gaming** | Anti-cheat safe — skips OBS/Discord steps and the steps that conflict with EAC/BattlEye/Vanguard/etc. |
-| **Competitive** | Competitive gamers — AC-safe with HVCI enabled (stricter than Gaming) |
-| **Paranoid** | Everything except IRL-specific steps. Test on a spare machine first. |
+### Apply
 
-### Step 2: Review the steps
+Apply only the automatic actions you understand and have tested. Run the generated script from a local file in an elevated PowerShell session when required. Never pipe an unreviewed download into an interpreter.
 
-After selecting a profile you can go through individual steps and toggle anything you don't want. Each step shows what it does, why it matters, and whether it needs a manual action in app settings.
+### Undo
 
-### Step 3: Pick a mode
+Undo only covers the selected action payloads and cannot restore changes made by other software or by the user. Manual-only guidance must be reversed manually. Keep the original generated script and record the action IDs you applied.
 
-| Mode | What it does |
-|---|---|
-| **Apply** | Makes the changes |
-| **Audit** | Checks your current status — no changes |
-| **Undo** | Reverts everything back to Windows defaults |
+## Manual-only guidance
 
-### Step 4: Download and run
+Manual actions are intentionally not automated. They may involve Discord, OBS, browsers, account settings, firmware, or other application controls. The tool should show the instruction and its trade-off; you decide whether it fits your setup.
 
-Click **Generate Script**, download the `.ps1` file, right-click it, and choose **Run with PowerShell** as Administrator.
+## Creator compatibility review
 
-If you get an execution policy error:
+Before Apply, check for effects on:
 
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
-.\Setup-PrivacyWarden-Hardening.ps1
-```
+- OBS scenes, plugins, capture cards, cameras, microphones, and virtual devices;
+- Discord, moderation tools, browsers, launchers, and overlays;
+- anti-cheat, game updates, development tools, VPNs, printers, Bluetooth, and remote support; and
+- accessibility, shared-device, and family-safety features.
 
----
+A streamer, VTuber, or gaming profile is a starting point—not a guarantee that every application will continue to work.
 
-## Running from the command line
+## After Apply
 
-If you prefer not to use the website:
-
-```powershell
-# Apply standard profile (fetches latest YAML from GitHub)
-irm https://raw.githubusercontent.com/Gearlight-Labs/PrivacyWarden/main/scripts/Setup-PrivacyWarden-Hardening.ps1 | iex
-
-# Apply a specific profile
-.\Setup-PrivacyWarden-Hardening.ps1 -Profile gaming
-
-# Audit only — no changes
-.\Setup-PrivacyWarden-Hardening.ps1 -Check
-
-# Undo everything
-.\Setup-PrivacyWarden-Hardening.ps1 -Undo
-
-# Run against local YAML (offline / testing)
-.\Setup-PrivacyWarden-Hardening.ps1 -Local
-```
-
----
-
-## Reading the output
-
-The script prints a status line for each step as it runs:
-
-```
-[NET01] Disable LLMNR
-    [OK] LLMNR is disabled
-
-[NET05] Harden Windows Firewall
-    [OK] Firewall hardening applied
-
-[DIS01] Disable Discord Tracking
-    [MANUAL] Open Discord → Settings → Privacy & Safety → disable all tracking
-
-[THR11] Block Threat Domains (Steven Black)
-    [OK] 83599 threat domains blocked in hosts file
-```
-
-| Status | What it means |
-|---|---|
-| `[OK]` | Applied or verified successfully |
-| `[MISSING]` | Not applied (Audit mode only) |
-| `[MANUAL]` | Needs a manual action in app settings |
-| `[WARN]` | Non-critical issue, may be partially applied |
-| `[ERROR]` | Failed — check the error message |
-
----
-
-## After running Apply mode
-
-Reboot. Some changes (LSA Protection, ASLR, ASR rules) only take effect after a restart. Then run Audit mode to verify everything applied correctly. Check for any `[MANUAL]` steps and complete those yourself.
-
----
-
-## Manual steps
-
-Some things can't be automated because they live inside app settings. The script will print instructions when it hits one of these. The most common ones:
-
-**Discord:** Settings → Privacy & Safety → disable all tracking and analytics. Settings → Advanced → disable hardware acceleration.
-
-**OBS:** Tools → Settings → General → disable automatic update checks. Tools → Settings → Advanced → disable browser source hardware acceleration.
-
-**Browsers:** Disable WebRTC (IP leak prevention), enable DNS-over-HTTPS, disable telemetry in browser settings.
-
----
+Reboot only when the action or Windows requires it. Run Check/Audit again and review warnings. Test streaming, calls, audio/video capture, games, VPN connectivity, printers, and other work-critical functions before using the machine normally.
 
 ## Troubleshooting
 
-**Script execution is blocked**
+1. Record the action ID, mode, Windows version, and exact error.
+2. Run Check/Audit again without making additional changes.
+3. Use Undo for the affected reversible action when appropriate.
+4. Restore from the restore point or backup if the system remains unsuitable.
+5. Report a reproducible issue privately when it could expose a security weakness; otherwise open a focused issue with sensitive data removed.
 
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
-.\Setup-PrivacyWarden-Hardening.ps1
-```
+## Offline and legacy material
 
-**A step broke something**
+The public repository’s current collection is [`collections/windows_v503.yaml`](../collections/windows_v503.yaml). The historical v3.x PowerShell wrapper and companion application are retained for reference under the legacy boundary described in [`LEGACY_COMPANION.md`](../LEGACY_COMPANION.md); they are not the current public execution path.
 
-Run Undo mode:
+## Further reading
 
-```powershell
-.\Setup-PrivacyWarden-Hardening.ps1 -Undo
-```
-
-Then open a [GitHub issue](https://github.com/Gearlight-Labs/PrivacyWarden/issues) with the step ID and error message.
-
-**Audit mode shows [MISSING] after Apply**
-
-Some steps require a reboot before they take effect. Reboot and run Audit mode again.
-
-**THR11 (hosts file) failed to download**
-
-The script retries 3 times automatically. Check your connection and re-run if it keeps failing.
-
-**THR step failed with "process cannot access the file"**
-
-Two steps tried to write to the hosts file at the same time. Regenerate your script from the website to get the fix.
-
-**A game won't launch after applying the Gaming profile**
-
-Try these in order: (1) Reboot — most changes need a restart to take effect. (2) Disable Controlled Folder Access in Windows Security if it was previously enabled. (3) Check Windows Event Viewer → Application log for errors from the game's anti-cheat. (4) Use Undo Mode to revert steps one at a time to find the conflict. For Valorant specifically, run Audit Mode to confirm the TPM/Secure Boot step shows [OK].
-
----
-
-## Offline / local usage
-
-If you've cloned the repo and want to run against your local YAML without internet access:
-
-```powershell
-# From the repo root:
-.\scripts\Setup-PrivacyWarden-Hardening.ps1 -Local
-
-# Or specify the path explicitly:
-.\scripts\Setup-PrivacyWarden-Hardening.ps1 -CollectionUrl .\collections\windows.yaml
-```
-
-This is useful for running on air-gapped systems or when you want to use a specific version of the collection.
-
----
-
-## Testing on a real Windows machine
-
-**Recommended test procedure:**
-
-1. Take a VM snapshot or create a System Restore point first.
-2. Run Audit mode to see the baseline: `.\Setup-PrivacyWarden-Hardening.ps1 -Check`
-3. Apply the minimal profile first (lowest risk): `.\Setup-PrivacyWarden-Hardening.ps1 -Profile minimal`
-4. Run Audit mode again to confirm steps applied.
-5. Run Undo mode to verify full revert works: `.\Setup-PrivacyWarden-Hardening.ps1 -Undo`
-6. Reboot and re-run Audit mode — some steps only activate after reboot.
-7. Test the Gaming profile on a machine with EAC or BattlEye games installed.
-
-**Steps that need special attention:**
-
-| Step | Why | How to test |
-|---|---|---|
-| SYS06 (ASR rules) | May block legitimate Office macros | Open a macro-enabled .xlsm file after applying |
-| MAL01 (WSH) | Breaks HoYoPlay launcher | Launch Genshin/HSR/ZZZ after applying |
-| ADV04 (RDP) | Disables Remote Desktop | Try RDP into the machine from another device |
-| ADV05 (Print Spooler) | Disables printing | Print a test page |
-| ADV08 (Bluetooth) | Disables Bluetooth | Check if BT devices still work |
-| THR13 (URL shorteners) | Blocks bit.ly etc. | Click a bit.ly link in a browser |
-
----
-
-## Getting help
-
-- [FAQ](FAQ.md)
-- [GitHub Issues](https://github.com/Gearlight-Labs/PrivacyWarden/issues)
-- Email: gearlightlabs@gmail.com
+- [Current collection](../collections/windows_v503.yaml)
+- [Architecture and source authority](ARCHITECTURE.md)
+- [Contribution rules](CONTRIBUTING.md)
+- [Security policy](../SECURITY.md)

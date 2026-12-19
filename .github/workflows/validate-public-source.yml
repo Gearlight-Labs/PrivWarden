@@ -1,0 +1,51 @@
+name: Validate public hardening source
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'collections/windows_v503.yaml'
+      - 'scripts/**'
+      - 'docs/HARDENING_*.md'
+      - '.github/workflows/validate-public-source.yml'
+  pull_request:
+    paths:
+      - 'collections/windows_v503.yaml'
+      - 'scripts/**'
+      - 'docs/HARDENING_*.md'
+      - '.github/workflows/validate-public-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install validator dependency
+        run: npm install --no-save --ignore-scripts js-yaml@4.1.0
+
+      - name: Validate collection structure
+        run: node scripts/validate-reviewed-collection.mjs collections/windows_v503.yaml
+
+      - name: Review command inventory
+        run: |
+          node scripts/review-hardening-commands.mjs \
+            collections/windows_v503.yaml /tmp/HARDENING_COMMAND_INVENTORY.md
+
+      - name: Validate generated payloads
+        run: |
+          node scripts/validate-generated-hardening-scripts.mjs \
+            collections/windows_v503.yaml /tmp/HARDENING_GENERATED_SCRIPT_VALIDATION.md
+
+      - name: Check repository diff
+        run: git diff --check

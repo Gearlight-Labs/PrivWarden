@@ -1,214 +1,105 @@
 # PrivacyWarden
 
-> Windows hardening for streamers, VTubers, and anyone who's tired of getting their IP grabbed.
-
-> **Historical and current-source repository.** The v3.x implementation below is retained as historical reference. The current public-reviewed collection is [`collections/windows_v503.yaml`](collections/windows_v503.yaml), with static review scripts and reports under [`scripts/`](scripts/) and [`docs/`](docs/). The live tool is [privwarden.org/tool](https://privwarden.org/tool); review the collection and generated script before running anything. Read [LEGACY_COMPANION.md](LEGACY_COMPANION.md) before using the historical sections.
+> Reviewed Windows hardening guidance for streamers, VTubers, gamers, and people who need to understand changes before making them.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-cyan.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-blue.svg)](https://privwarden.org)
-[![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-blue.svg)](https://privwarden.org)
-[![Website](https://img.shields.io/badge/Website-privwarden.org-cyan.svg)](https://privwarden.org)
-[![Version](https://img.shields.io/badge/Collection-v5.2.1-cyan.svg)](CHANGELOG.md)
-[![Steps](https://img.shields.io/badge/Steps-107-green.svg)](collections/windows.yaml)
+[![Collection](https://img.shields.io/badge/Collection-v5.2.1--command--review-cyan.svg)](collections/windows_v503.yaml)
+[![Reviewed actions](https://img.shields.io/badge/Reviewed%20actions-107-green.svg)](docs/HARDENING_COMMAND_INVENTORY.md)
 
-**Made by Aya Yoki (AyaYokiVT) — [Gearlight Labs](https://github.com/Gearlight-Labs)**
+PrivacyWarden is a data-driven hardening project. The public repository publishes the reviewed Windows collection, the static validators used to inspect it, and documentation that explains what the project can—and cannot—guarantee.
 
----
+The project is designed for creators who need practical privacy and security guidance without pretending that one profile fits every computer. It is not antivirus software, a promise of anonymity, or a replacement for backups and Windows recovery options.
 
-## What is this?
+## Start here
 
-I made PrivacyWarden because every "Windows hardening guide" I found was written for IT admins, not for people who stream to thousands of people and have their real name and city floating around in Discord DMs.
+1. Open the [PrivacyWarden tool](https://privwarden.org/tool) if you want the guided interface.
+2. Read the [current Windows collection](collections/windows_v503.yaml) before using any generated script.
+3. Review the [command inventory](docs/HARDENING_COMMAND_INVENTORY.md) and [static audit](docs/HARDENING_COLLECTION_STATIC_AUDIT.md).
+4. Test on a disposable, supported Windows installation first. Keep a recovery path and record the settings you changed.
+5. Use **Review**, **Check/Audit**, **Apply**, and **Undo** deliberately. Manual-only actions are guidance; they are not silently converted into automatic changes.
 
-The threat model is different when you're a streamer or VTuber. You're not worried about nation-state actors. You're worried about someone in your chat dropping an IP grabber link, a fake brand deal with a RAT attached, or a stalker piecing together your location from stream metadata. Generic hardening guides don't cover that. This one does.
+The collection is published as readable YAML so the hardening logic is inspectable. The repository’s JavaScript validators inspect structure and generated text; they do not execute PowerShell or change a Windows machine.
 
-**How it works:** Go to [privwarden.org](https://privwarden.org), pick a profile that fits your situation, download one PowerShell script, run it as Administrator. That's it. The script code comes directly from [`collections/windows.yaml`](collections/windows.yaml) in this repo — nothing hidden.
+## Current reviewed collection
 
-> ⚠️ **This project is in early development.** Every system is different. Read what each step does before you apply it. Don't just select everything and click generate — the profiles exist for a reason.
+The active public source is [`collections/windows_v503.yaml`](collections/windows_v503.yaml), version `5.2.1-command-review`:
 
----
+- 107 actions across 10 categories
+- 51 automatic actions with explicit Apply, Check, and Undo payloads
+- 56 manual-only actions that remain visible guidance and are not auto-applied
+- 9 profiles, including creator- and gaming-oriented choices
+- data-driven network warnings and conservative Windows compatibility handling
 
-## Current official path
+Supporting review material:
 
-For a current system, use the active tool at **[privwarden.org/tool](https://privwarden.org/tool)**. The public reviewed source is [`collections/windows_v503.yaml`](collections/windows_v503.yaml), and the release repository contains the private deployment and release workflow. The current collection exposes Apply, Audit, and Undo scopes clearly.
-
-Do **not** use `irm ... | iex`, blindly run copied commands, or treat a profile as a compatibility guarantee. Review the YAML, run the static validators, use Check/Audit first, and keep a recovery path before applying changes. The historical v3.x implementation remains below for reference only.
-
----
-
-
-## Current reviewed public source
-
-The current command-reviewed collection is published here so users can inspect the hardening logic instead of trusting an opaque download:
-
-- [Current Windows collection](collections/windows_v503.yaml) — 107 reviewed actions, 10 categories, and explicit manual-only boundaries
-- [Collection safety validator](scripts/validate-reviewed-collection.mjs)
-- [Command inventory review](scripts/review-hardening-commands.mjs)
-- [Generated-script validator](scripts/validate-generated-hardening-scripts.mjs)
-- [Static collection audit](docs/HARDENING_COLLECTION_STATIC_AUDIT.md)
+- [Collection static audit](docs/HARDENING_COLLECTION_STATIC_AUDIT.md)
 - [Command inventory](docs/HARDENING_COMMAND_INVENTORY.md)
-- [Generated-script validation report](docs/HARDENING_GENERATED_SCRIPT_VALIDATION.md)
+- [Generated-script validation](docs/HARDENING_GENERATED_SCRIPT_VALIDATION.md)
+- [Collection validator](scripts/validate-reviewed-collection.mjs)
+- [Command review script](scripts/review-hardening-commands.mjs)
+- [Generated-script validator](scripts/validate-generated-hardening-scripts.mjs)
 
-These files are static review and generation inputs. They do not execute Windows commands on the GitHub runner or on the machine viewing the repository. Windows runtime compatibility still needs testing in a disposable supported Windows environment.
+Static validation is not Windows runtime certification. Compatibility still needs testing on the supported Windows versions and hardware/software combinations relevant to a user’s setup.
 
-## Historical v3.x reference
+## Creator compatibility
 
-The following sections describe the v3.x historical release. Counts, profiles, compatibility claims, and implementation details below do **not** describe the active v5.2 reviewed collection.
+Profiles and descriptions are written with creator workflows in mind. Before applying changes, check whether a step could affect:
 
-## What it covered
+- OBS, capture cards, microphones, cameras, overlays, or virtual audio devices
+- Discord, chat moderation, launchers, anti-cheat, game updates, or accessibility tools
+- remote support, printers, shared folders, Bluetooth, VPNs, or local development
+- Windows features needed by a particular game or creator application
 
-| Category | Steps | What it actually does |
-|---|---|---|
-| Network Privacy | NET01–NET11 | Kills LLMNR, NetBIOS, WPAD, IPv6 tunnels, enforces Quad9 DNS |
-| Telemetry & Privacy | TEL01–TEL09 | Kills DiagTrack, Advertising ID, Cortana, Recall AI, telemetry tasks |
-| System Core | SYS01–05, SYS08–09, SYS11 | ASLR/DEP, SEHOP, LSA protection, SMBv1, UAC, ASR rules, clipboard history, Remote Assistance |
-| Malware Prevention | MAL01–MAL08 | WSH, AutoRun, dangerous file extensions, Office macros, Defender hardening |
-| OBS & Streamlabs | OBS01–03, OBS05 | Hardens OBS settings and Streamlabs configuration |
-| Discord Security | DIS01–07 | Hardens Discord privacy, security settings, and app permissions |
-| Browser Hardening | BRW01–05 | Tightens browser security settings and tracking protections |
-| Advanced Hardening | ADV01–ADV11 | Controlled Folder Access, Remote Registry, WinRM, RDP, Print Spooler, HVCI |
-| Threat Blocking | THR01–THR12 | IP grabbers, KiwiFarms mirrors, doxxing sites, stalkerware C2 domains |
-| IRL Streaming | IRL01–IRL07 | Location services, EXIF stripping, network discovery, Wi-Fi exposure, stream key caching |
+A gaming- or creator-oriented profile is a starting point, not a compatibility guarantee. If an application stops working, use the generated Check/Audit output, review the selected action, and use Undo where the action provides a reversible path. Restore points, backups, and vendor documentation remain important.
 
-**Total: 103 steps.**
+## Review and execution model
 
----
+The collection separates four user-visible decisions:
 
-## Profiles
+- **Review** — inspect the selected actions and their source before generating anything.
+- **Check/Audit** — read current state without applying a hardening change.
+- **Apply** — make only the selected automatic changes after review.
+- **Undo** — run the selected reversible undo code; manual actions require the user to reverse them themselves.
 
-Pick one that fits. Don't select everything.
+Never use `irm ... | iex`, paste commands you have not reviewed, or assume that running as Administrator makes a change safe. Download the source from a trusted release or inspect the exact generated script first.
 
-| Profile | Steps | Who it's for |
-|---|---|---|
-| Minimal | 7 | Absolute bare minimum — just the most critical steps |
-| Recommended | 50 | Good starting point for most people |
-| Network & Privacy | 19 | Just the network and telemetry steps |
-| Streamer | 70 | Active streamers — won't break OBS or streaming tools |
-| IRL Streamer | 77 | IRL/outdoor streamers — adds location, Wi-Fi, EXIF, and stream key protections |
-| VTuber Gaming | 70 | VTubers who also game — Discord, browser, identity, AC-safe |
-| Gaming | 59 | Anti-cheat safe — see below |
-| Competitive | 60 | Competitive gamers — AC-safe, keeps HVCI enabled unlike the Gaming profile |
-| Paranoid | 73 | Everything except IRL-specific steps. VM-compatible — test in VirtualBox, VMware, or Hyper-V first. Note: HVCI (ADV11) requires nested virtualization — works in Hyper-V, partial in VMware, not supported in VirtualBox. |
+## Legacy material
 
----
+This repository also contains a historical v3.x companion application and older collection-era files. They remain available for reference, but they are not the authority for the current reviewed collection. Read [`LEGACY_COMPANION.md`](LEGACY_COMPANION.md) before building or using that material. Do not use old `windows.yaml`, encrypted-blob, or tray-application instructions as a substitute for the current source above.
 
-## Gaming Profile (AC-SAFE)
+The private release repository may contain deployment, storage, signing, or owner-console material that is intentionally not published here. This public repository does not contain those private operational boundaries.
 
-The Gaming profile skips steps that are known to conflict with anti-cheat software or streaming tools. Everything else (59 steps) still applies.
+## Repository map
 
-### Compatible with
-
-| Anti-Cheat | Games |
-|---|---|
-| Easy Anti-Cheat (EAC) | Fortnite, Apex Legends, Rust, Dead by Daylight, 200+ others |
-| BattlEye | PUBG, Rainbow Six Siege, DayZ, Arma 3 |
-| GameGuard | MapleStory, Phantasy Star Online 2 |
-| HoYoKProtect | Genshin Impact, Honkai: Star Rail, Zenless Zone Zero |
-| Vanguard | Valorant |
-| FACEIT | CS2 on FACEIT |
-
-### What gets skipped and why
-
-The Gaming profile excludes OBS/Discord app steps (since gaming setups vary), IRL steps (not relevant), and the following AC-sensitive steps:
-
-| Step | Name | Why |
-|---|---|---|
-| ADV01 | Controlled Folder Access | Blocks game save files and shader caches — can trigger anti-cheat failures |
-| ADV05 | Disable Print Spooler | Some anti-cheat drivers require it |
-| ADV11 | Enable HVCI / Memory Integrity | Can conflict with older anti-cheat kernel drivers |
-| MAL08 | Disable DCOM | Required by Vanguard and some other anti-cheat systems |
-| SYS08 | Disable clipboard history | Conflicts with some game overlay clipboard integrations |
-
-> **Vanguard note:** Vanguard requires DCOM, Print Spooler, and Windows Script Host to be running — the Gaming profile keeps all of these enabled. If Valorant still won't launch, run Audit Mode to confirm the TPM/Secure Boot step shows [OK].
-
-If a game still won't launch after applying the Gaming profile, run Audit Mode to identify which step is causing the conflict.
-
----
-
-## Execution modes
-
-```powershell
-.\Setup-PrivacyWarden-Hardening.ps1                    # Apply (interactive menu)
-.\Setup-PrivacyWarden-Hardening.ps1 -Profile recommended  # Apply a specific profile
-.\Setup-PrivacyWarden-Hardening.ps1 -Profile gaming    # Apply gaming profile
-.\Setup-PrivacyWarden-Hardening.ps1 -Check             # Audit — no changes
-.\Setup-PrivacyWarden-Hardening.ps1 -Undo              # Undo everything
-.\Setup-PrivacyWarden-Hardening.ps1 -Local             # Use local YAML (offline)
-```
-
-Undo mode reverses every registry key, service, and policy change back to Windows defaults. It's not perfect — if something else changed your system between Apply and Undo, it can't account for that.
-
----
-
-## How the YAML works
-
-Every step in [`collections/windows.yaml`](collections/windows.yaml) has three code blocks:
-
-```yaml
-- id: NET01
-  name: "Disable LLMNR"
-  description: "Stops LLMNR broadcast queries that can be used to capture credentials on shared networks."
-  phase: network
-  recommend: standard
-  code: |
-    # PowerShell to apply this step
-  checkCode: |
-    # PowerShell to verify this step (read-only)
-  revertCode: |
-    # PowerShell to undo this step
-```
-
-The website reads this file at runtime and generates your script from it. The PS1 wrapper does the same thing when you run it directly. Nothing is hardcoded in the script itself.
-
-Want to add a step? Edit the YAML and open a PR. See [CONTRIBUTING.md](docs/CONTRIBUTING.md).
-
----
-
-## Repo structure
-
-```
+```text
 collections/
-  windows.yaml          ← All 81 hardening steps
-docs/
-  USER_GUIDE.md
-  FAQ.md
-  SECURITY.md
-  CONTRIBUTING.md
+  windows_v503.yaml                 current reviewed Windows source
 scripts/
-  Setup-PrivacyWarden-Hardening.ps1   ← YAML-driven wrapper
-src/
-  PrivacyWarden/        ← C# tray app (Mullvad VPN auto-switcher, companion tool)
+  validate-reviewed-collection.mjs  structural safety checks
+  review-hardening-commands.mjs     command inventory and duplicate checks
+  validate-generated-hardening-scripts.mjs  generated payload checks
+docs/
+  HARDENING_*.md                    current review reports
+  CONTRIBUTING.md                   contribution and testing rules
+  ARCHITECTURE.md                   source-of-truth and execution model
+.github/workflows/
+  validate-public-source.yml        secret-free public validation
+src/                                historical companion application
 ```
-
----
-
-## Security & privacy
-
-No data collection. No accounts. No telemetry. Scripts are generated in your browser from the YAML in this repo. Run `-Check` to audit without making changes. Run `-Undo` to revert. The collection is verified for integrity before it's loaded — if it's been tampered with in transit, the site refuses to use it.
-
-The site itself is hardened too — strict Content Security Policy, full cross-origin isolation, and an `Integrity-Policy` header that blocks any external script or stylesheet that doesn't carry a verified hash. There's nothing external to block because everything is self-hosted, but the header is there so it stays that way.
-
-Full details in [SECURITY.md](docs/SECURITY.md).
-
----
 
 ## Contributing
 
-See [CONTRIBUTING.md](docs/CONTRIBUTING.md).
+Start with [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md). A collection change should explain its purpose, creator compatibility impact, Windows-version assumptions, Check behavior, and Undo behavior. Do not add credentials, private deployment details, opaque downloads, or commands that cannot be reviewed.
 
----
+## Security reports
+
+Please read [`SECURITY.md`](SECURITY.md) before reporting a vulnerability. Do not publish sensitive details in a public issue. The project is intentionally conservative about claims: a passing static check does not prove that a command is safe on every Windows installation.
 
 ## Acknowledgements
 
-[privacy.sexy](https://privacy.sexy) — the YAML-driven template engine architecture that PrivacyWarden's collection format is based on. Their open-source approach to script generation (define steps in YAML, compile to scripts at runtime) is what made this project possible. If you want a general-purpose privacy tool without the streamer/VTuber focus, check them out.
+PrivacyWarden’s collection model is inspired by the readable, data-driven approach used by [privacy.sexy](https://privacy.sexy). The projects have different scopes and threat models; PrivacyWarden focuses on creator-aware Windows guidance and explicit manual boundaries.
 
----
-
-## Questions
-
-For the active tool and release, use [Gearlight-Labs/privacywarden-files](https://github.com/Gearlight-Labs/privacywarden-files). Historical v3.x questions can remain in this repository’s issue tracker when they concern the archived material.
-
----
-
-**Collection v5.0.0 · 103 steps · Made by Aya Yoki (AyaYokiVT) · [@AyaYokiVT](https://twitter.com/AyaYokiVT)**
+Made by Aya Yoki (AyaYokiVT) and Gearlight Labs.
 
 [MIT License](LICENSE)

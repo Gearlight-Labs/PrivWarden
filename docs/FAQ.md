@@ -1,138 +1,58 @@
 # PrivacyWarden FAQ
 
-## General
+## What is the current source?
 
-**What is this?**
-An open-source Windows hardening tool I built for streamers and VTubers. Go to [privwarden.org](https://privwarden.org), pick a profile, download your script, run it as Administrator. The script code comes from [`collections/windows.yaml`](../collections/windows.yaml) in this repo — nothing hidden.
+The current public-reviewed Windows source is [`collections/windows_v503.yaml`](../collections/windows_v503.yaml), version `5.2.1-command-review`. It contains 107 actions, including 56 manual-only actions. The historical `collections/windows.yaml` and the v3.x companion scripts are not the current authority.
 
-**Does it collect any data?**
-No. Scripts are generated in your browser. Nothing is sent anywhere.
+## Does PrivacyWarden collect data?
 
-**Does it work on Windows 10 and 11?**
-Yes. All 103 steps are tested on Windows 10 (20H2+) and Windows 11, including Windows 11 24H2.
+The public collection and static validators do not collect data. The guided website and its network behavior are governed by the website’s own current privacy notice. Do not assume that a hardening script can remove every form of network, account, or application metadata exposure.
 
-**Do I need to be an Administrator?**
-Yes. Hardening steps modify registry keys, services, and Windows Firewall. It won't work without admin rights.
+## Does static validation prove that a step is safe?
 
-**Is this project finished?**
-No. It's early. Things will change, steps will be added and removed, and some things might not work perfectly on your specific setup. Read what each step does before you apply it.
+No. Static checks confirm collection structure, duplicate identifiers, command inventory, and generated payload boundaries. They do not execute PowerShell or certify behavior on every Windows version, driver, game, anti-cheat system, or creator setup. Test on a disposable supported Windows environment first.
 
----
+## What do Review, Check, Apply, and Undo mean?
 
-## Profiles
+- **Review** shows the selected actions and their source before generation.
+- **Check/Audit** reads current state without applying a hardening mutation.
+- **Apply** runs selected automatic actions after review.
+- **Undo** runs the selected reversible undo payloads. Manual-only guidance must be reversed by the user.
 
-**Which profile should I use?**
+## Which profile should I use?
 
-Pick the one that fits your situation. Don't just select everything — that's what the profiles are for.
+Choose the smallest profile that addresses your situation. Creator and gaming compatibility is not guaranteed, so review the selected actions rather than selecting everything.
 
-| Profile | Steps | Who it's for |
-|---|---|---|
-| **Minimal** | 7 | Absolute bare minimum — just the most critical steps |
-| **Recommended** | 50 | Good starting point for most people |
-| **Network & Privacy** | 19 | Just the network and telemetry stuff |
-| **Streamer** | 70 | Active streamers — won't break OBS or streaming tools |
-| **IRL Streamer** | 77 | IRL/outdoor streamers — location, Wi-Fi, EXIF, stream key protections |
-| **VTuber Gaming** | 70 | VTubers who also game — Discord, browser, identity, AC-safe |
-| **Gaming** | 59 | Anti-cheat safe — see below |
-| **Competitive** | 60 | Competitive gamers — AC-safe, keeps HVCI enabled unlike the Gaming profile |
-| **Paranoid** | 73 | Everything except IRL-specific steps. Expect slower first connections after boot. Test on a spare machine first. |
+| Situation | Starting point |
+|---|---|
+| New to hardening | Minimal or Recommended |
+| Streaming or VTubing | Streamer or VTuber Gaming |
+| Outdoor/IRL work | IRL-oriented profile, after reviewing location and network actions |
+| Gaming | Gaming or Competitive, after checking anti-cheat and peripheral trade-offs |
+| Maximum changes | Paranoid only on a disposable test installation |
 
-**What's the difference between the streamer/VTuber profiles?**
-Streamer is the base — covers OBS, Discord, browser, and network hardening without touching anything that would break streaming tools. VTuber Gaming is Streamer-level hardening that's also anti-cheat safe, so you can use it whether you're streaming or just playing. IRL Streamer adds 7 extra steps on top of Streamer that are specific to outdoor/mobile streaming — location services, Wi-Fi exposure, EXIF metadata, stream key caching. Competitive is for ranked players who want AC-safe hardening with HVCI enabled (the Gaming profile skips HVCI to avoid conflicts with older anti-cheat drivers; Competitive keeps it).
+The exact action membership belongs to the YAML and the tool’s current profile view; counts in historical articles may be stale.
 
-**The Paranoid profile made my PC slower. Is that normal?**
-Yes — and it's expected. The Paranoid profile disables LLMNR, NetBIOS, and WPAD, which are Windows name resolution fallbacks. Without them, your PC has to wait for each one to time out before moving to the next, which adds 5–10 seconds to the first connection after boot. Discord and Electron apps may also take longer to start. This is the trade-off for maximum hardening. If it's too disruptive, use the Streamer or VTuber Gaming profile instead.
+## Can manual-only actions run automatically?
 
----
+No. Manual-only actions remain visible guidance. They may describe an application setting, account option, or other action that cannot be safely automated. Read and complete them yourself only when they fit your setup.
 
-## The Script
+## What should creators check before applying changes?
 
-**Can I see the code before running it?**
-Yes. Everything is in [`collections/windows.yaml`](../collections/windows.yaml). The website generates the script from that file. The PS1 wrapper fetches it at runtime. Nothing is hidden.
+Review possible effects on OBS, capture cards, microphones, cameras, virtual audio/video devices, Discord, launchers, anti-cheat, VPNs, printers, Bluetooth, remote support, accessibility, and local development. A creator profile reduces guesswork; it does not replace testing.
 
-**Is it safe to run multiple times?**
-Yes. All steps are idempotent — running them twice doesn't break anything.
+## What if something stops working?
 
-**What if something breaks?**
-Run Undo mode:
-```powershell
-.\Setup-PrivacyWarden-Hardening.ps1 -Undo
-```
-This restores Windows defaults for all applied steps. If something is still broken after that, open a [GitHub issue](https://github.com/Gearlight-Labs/PrivacyWarden/issues) with the step ID and error message.
+Stop and record the action ID and error. Reboot only when the action or Windows requires it. Run Check/Audit again, inspect the affected action, and use Undo for the selected reversible action where appropriate. Restore points, backups, and vendor recovery instructions are important because Undo cannot reconstruct unrelated changes.
 
-**Should I reboot after running?**
-Yes. Some changes (LSA Protection, ASLR, ASR rules) only take effect after a restart. Run Audit mode after rebooting to verify everything applied.
+## Should I run copied PowerShell from a pipe?
 
-**Windows SmartScreen is blocking the script.**
-```powershell
-Unblock-File .\Setup-PrivacyWarden-Hardening.ps1
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
-.\Setup-PrivacyWarden-Hardening.ps1
-```
+No. Do not use `irm ... | iex` or run a script you have not inspected. Review the exact generated script and its source first, use a trusted release or local copy, and test in a disposable environment.
 
----
+## Where do I contribute?
 
-## Gaming & Anti-Cheat
+Use [`docs/CONTRIBUTING.md`](CONTRIBUTING.md). Collection changes must describe Apply, Check, Undo, manual boundaries, creator compatibility, Windows assumptions, and static validation results.
 
-**Which anti-cheat systems are compatible with the Gaming profile?**
-Easy Anti-Cheat (EAC), BattlEye, GameGuard, HoYoKProtect, Vanguard, and FACEIT. The Gaming profile skips steps that are known to conflict with anti-cheat software or streaming tools.
+## How do I report a vulnerability?
 
-**What steps are excluded from the Gaming profile?**
-
-The Gaming profile skips all OBS/Discord app steps (since gaming setups vary), all IRL steps (not relevant), and the following AC-sensitive steps:
-
-| Step | Name | Why |
-|---|---|---|
-| ADV01 | Controlled Folder Access | Blocks game save files and shader caches — can trigger anti-cheat failures |
-| ADV05 | Disable Print Spooler | Some anti-cheat drivers require it |
-| ADV11 | Enable HVCI / Memory Integrity | Can conflict with older anti-cheat kernel drivers |
-| MAL08 | Disable DCOM | Required by Vanguard and some other anti-cheat systems |
-| SYS08 | Disable clipboard history | Conflicts with some game overlay clipboard integrations |
-
-If you want AC-safe hardening with HVCI enabled, use the **Competitive** profile instead — it keeps ADV11 and skips everything else the Gaming profile skips.
-
-**A game won't launch after applying the Gaming profile.**
-Try these in order: (1) Reboot — most changes need a restart to take effect. (2) If you had Controlled Folder Access enabled before, disable it in Windows Security. (3) Check Windows Event Viewer → Application log for errors from the game's anti-cheat. (4) Use Undo Mode to revert steps one at a time to find the conflict.
-
-**What about Valorant / Vanguard specifically?**
-Vanguard requires DCOM, Print Spooler, and Windows Script Host to be running — the Gaming profile keeps all of these enabled. Vanguard also requires Secure Boot and TPM 2.0. If Valorant still won't launch after applying the Gaming profile, run Audit Mode to check that the TPM/Secure Boot step shows [OK].
-
-**What about Genshin Impact / Honkai: Star Rail / Zenless Zone Zero?**
-All HoYoverse games are compatible with the Gaming profile. The key exclusions that matter for HoYo games are Controlled Folder Access (game data writes to Documents and AppData) and Windows Script Host (the HoYo launcher uses it). All network hardening steps are safe and won't affect HoYo game servers.
-
----
-
-## Audit Mode
-
-**What is Audit mode?**
-The `-Check` flag verifies your current hardening status without making any changes. Prints `[OK]` or `[MISSING]` for each step.
-
-**Audit mode shows [MISSING] for a step I already applied.**
-Either the step requires a reboot (reboot and re-run Audit), or it's a bug — open a [GitHub issue](https://github.com/Gearlight-Labs/PrivacyWarden/issues) with the step ID.
-
----
-
-## Threat Blocking
-
-**What does THR11 (Steven Black's hosts list) do?**
-Downloads [Steven Black's consolidated hosts file](https://github.com/StevenBlack/hosts) — 83,599 malicious domains — and blocks them at the OS level across all browsers and apps. No VPN required.
-
-**THR11 failed to download.**
-The script retries 3 times automatically. Check your connection and re-run if it keeps failing.
-
-**I use a VPN — will NET11 overwrite my VPN's DNS settings?**
-Yes, intentionally — the DNS step applies to all network adapters including your VPN adapter. Before changing anything, it shows you your current DNS settings so you know exactly what was replaced. If your VPN has its own DNS protection (like Mullvad's ad-blocking DNS), it will override Quad9 when you reconnect — that's fine. If you want to keep your VPN's DNS, just deselect the DNS step before generating your script.
-
----
-
-## Contributing
-
-**How do I add a hardening step?**
-Edit [`collections/windows.yaml`](../collections/windows.yaml) and submit a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md) for the format.
-
-**I found a bug.**
-Open a [GitHub issue](https://github.com/Gearlight-Labs/PrivacyWarden/issues) with the step ID, Windows version, and error message.
-
----
-
-**Contact:** gearlightlabs@gmail.com · [GitHub Issues](https://github.com/Gearlight-Labs/PrivacyWarden/issues)
+Read [`SECURITY.md`](../SECURITY.md) and contact the project privately. Do not publish sensitive details in a public issue.

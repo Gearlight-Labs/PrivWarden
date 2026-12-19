@@ -1,5 +1,20 @@
 # PrivacyWarden Changelog
 
+## v5.2.1-command-review — 2026-12-19
+
+Published the reviewed public Windows collection and aligned the repository with its current source-of-truth model.
+
+- 107 actions across 10 categories and 9 profiles.
+- 56 manual-only actions remain visible guidance and are not silently automated.
+- Automatic actions expose separate Apply, Check/Audit, and Undo payloads.
+- Added public static validators, command inventory, generated-payload validation, architecture notes, and secret-free CI.
+- Reworked the public README, FAQ, user guide, contribution guide, and security guidance to distinguish current source from historical v3.x material.
+- Disabled automatic triggers for legacy encrypted-blob and storage-upload workflows; private release operations remain outside this public repository.
+
+Static validation does not certify Windows runtime compatibility. Test changes on a disposable supported environment before applying them to a creator or gaming machine.
+
+---
+
 ## v5.0.1 — 2026-06-15
 
 Added automatic hosts file deduplication to prevent slowdowns from duplicate entries. The script now runs deduplication in all modes (Apply, Check/Audit, and Undo) as an emergency cleanup feature.

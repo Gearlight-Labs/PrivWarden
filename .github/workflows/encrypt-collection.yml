@@ -1,7 +1,8 @@
 name: Encrypt Collection
 
-# whenever windows.yaml changes on main, encrypt it and push the blob to storage.
-# the raw yaml never gets committed — only the encrypted blob lives outside this repo.
+# LEGACY WORKFLOW: the current public source is windows_v503.yaml and is validated by
+# validate-public-source.yml. This workflow is retained for historical reference only.
+# It is manual-only and must not be used as the public collection release path.
 #
 # secrets you need to set (Settings → Secrets and variables → Actions):
 #   COLLECTION_SIGNING_KEY  — 64 hex chars, the encryption key
@@ -10,10 +11,6 @@ name: Encrypt Collection
 #   COLLECTION_BLOB_KEY     — where to store the blob (e.g. windows_v380.bin)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'collections/windows.yaml'
   workflow_dispatch:
 
 permissions:
