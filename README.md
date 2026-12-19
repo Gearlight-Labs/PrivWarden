@@ -100,6 +100,6 @@ Please read [`SECURITY.md`](SECURITY.md) before reporting a vulnerability. Do no
 
 PrivacyWarden’s collection model is inspired by the readable, data-driven approach used by [privacy.sexy](https://privacy.sexy). The projects have different scopes and threat models; PrivacyWarden focuses on creator-aware Windows guidance and explicit manual boundaries.
 
-Made by Aya Yoki (AyaYokiVT) and Gearlight Labs.
+Maintained by Gearlight Labs.
 
 [MIT License](LICENSE)

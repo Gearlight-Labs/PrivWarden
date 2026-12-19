@@ -1,15 +1,13 @@
 # CODEOWNERS — PrivacyWarden
-# All pull requests require review and approval from @AyaYokiVT before merging.
+# All pull requests require review and approval from the repository maintainers before merging.
 # See: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 
-# Global owner — every file requires Aya's review
-* @AyaYokiVT
+# Global owner — every file requires maintainer review
+* @Gearlight-Labs
 
-# Encrypted collection — extra protection, must never be merged without explicit approval
-/collections/ @AyaYokiVT
-
-# Scripts that handle encryption and deployment
-/scripts/ @AyaYokiVT
+# Reviewed collection and public validators
+/collections/ @Gearlight-Labs
+/scripts/ @Gearlight-Labs
 
 # GitHub Actions workflows
-/.github/workflows/ @AyaYokiVT
+/.github/workflows/ @Gearlight-Labs
