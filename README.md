@@ -66,7 +66,7 @@ Never use `irm ... | iex`, paste commands you have not reviewed, or assume that 
 
 ## Legacy material
 
-This repository also contains a historical v3.x companion application and older collection-era files. They remain available for reference, but they are not the authority for the current reviewed collection. Read [`LEGACY_COMPANION.md`](LEGACY_COMPANION.md) before building or using that material. Do not use old `windows.yaml`, encrypted-blob, or tray-application instructions as a substitute for the current source above.
+The changelog contains references to a historical v3.x companion application and older collection-era files. Those references are not the authority for the current reviewed collection. Read [`LEGACY_COMPANION.md`](LEGACY_COMPANION.md) before using any historical material. Do not use old `windows.yaml`, encrypted-blob, or tray-application instructions as a substitute for the current source above.
 
 The private release repository may contain deployment, storage, signing, or owner-console material that is intentionally not published here. This public repository does not contain those private operational boundaries.
 
@@ -85,7 +85,6 @@ docs/
   ARCHITECTURE.md                   source-of-truth and execution model
 .github/workflows/
   validate-public-source.yml        secret-free public validation
-src/                                historical companion application
 ```
 
 ## Contributing

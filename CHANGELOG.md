@@ -65,17 +65,17 @@ The historical release was designed for local execution. That statement is not a
 
 ## v3.8.0 — 2026-06-09
 
-Collection integrity verification is now enforced end-to-end. The collection is signed at build time and the signature is verified before any step is loaded — if it doesn't match, the site refuses to run. This was already the case for in-transit tampering, but it now also covers the storage layer. Nothing visible changes on your end; scripts generate the same way.
+The collection was signed at build time, and the site verified the signature before loading any step. The entry also described storage-layer coverage in addition to in-transit verification. The generated scripts were unchanged.
 
-Fixed a bug where the collection would fail to load on first visit with a 404 error, requiring a hard refresh to recover. Should be gone now.
+Recorded a first-visit loading bug that returned a 404 until the page was refreshed.
 
-Bumped the collection cache key — if you've used the site before, your browser will pull the latest version automatically on next visit instead of serving the cached one.
+The collection cache key was changed so returning visitors received the newer collection instead of a cached copy.
 
 ---
 
 ## v3.7.0 — 2026-06-09
 
-Added 7 IRL-specific steps and a new IRL Streamer profile. If you do outdoor streams, travel content, or anything where your physical location is part of the threat model, this is for you.
+Added 7 IRL-specific steps and a new IRL Streamer profile for outdoor streams, travel content, and workflows where physical location is part of the threat model.
 
 - **IRL01** — Disables Windows Location Services (GPS/Wi-Fi positioning). Stops the OS from building a location history in the background.
 - **IRL02** — Strips EXIF/metadata from photos before you share them on stream. GPS coordinates, device model, and timestamp are all baked into every photo by default.
@@ -91,7 +91,7 @@ Also added three new profiles: **IRL Streamer** (77 steps — everything plus th
 
 ## v3.6.0 — 2026-06-08
 
-Added ADV11 (Enable HVCI / Memory Integrity). This one was missing from the collection even though it's been on the site for a while. HVCI runs the kernel credential guard in a hardware-isolated VM — it's one of the most effective mitigations against kernel-level rootkits and driver exploits. It's excluded from the Gaming profile because older anti-cheat kernel drivers can conflict with it, but it's in every other profile including Competitive.
+Added ADV11 (Enable HVCI / Memory Integrity), which had previously been available on the site but absent from the collection. HVCI runs kernel credential protection in a hardware-isolated VM. It is excluded from the Gaming profile because older anti-cheat kernel drivers can conflict with it, but it remains in the other profiles, including Competitive.
 
 Updated the Gaming profile exclusion list — it now correctly excludes ADV11 (HVCI), ADV05 (Print Spooler), and MAL08 (DCOM) in addition to the original five steps. The Competitive profile keeps HVCI enabled, which is the main difference between Gaming and Competitive.
 
@@ -99,11 +99,11 @@ Updated the Gaming profile exclusion list — it now correctly excludes ADV11 (H
 
 ## v3.5.0 — 2026-06-07
 
-Big script performance and reliability update.
+Updated script performance and reliability.
 
 Fixed the hosts file bottleneck — THR01 through THR09 and THR12 were writing one domain at a time, which meant hundreds of individual disk reads and writes every run. They now collect everything in memory and write once. THR11 (Steven Black) compresses the 83,000-entry list down to ~9,200 lines using 9 domains per line, and automatically disables the Windows DNS Client service when the file is that large — counterintuitively, that's actually faster because the DNS Client was re-parsing the whole file on every lookup. After all threat blocking steps run, a single dedup pass strips any duplicates and one `ipconfig /flushdns` cleans up at the end. The Winsock reset now only runs when NET11 (DNS change) is actually selected.
 
-Fixed ADV03 (WinRM) properly this time — it now handles all four states: not present, already disabled, partially configured but not running, and fully running. The "partially configured" case was the one causing `[ERROR]` on most machines. Also fixed ADV03, NET01, and ADV04 check mode to verify firewall rules are actually disabled, not just the service or registry key — they now return `[PARTIAL]` if the service is off but the firewall rules are still open.
+Updated ADV03 (WinRM) to handle four states: not present, already disabled, partially configured but not running, and fully running. The change also made ADV03, NET01, and ADV04 Check/Audit mode verify firewall rules instead of checking only the service or registry key. They return `[PARTIAL]` when a service is off but its firewall rules remain open.
 
 Every script now prints a timestamped header and a result summary at the end — `[OK]`, `[SKIP]`, `[PARTIAL]`, `[MISSING]`, `[ERROR]` counts plus elapsed time. Steps that detect they're already applied show `[SKIP]` instead of silently counting as success. Check/Audit Mode now prints the current hosts file size, line count, and block rule count at the end so you can compare it against the estimate on the site.
 

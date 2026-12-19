@@ -16,4 +16,4 @@ used as a one-command installation path. The current public source of truth is:
 
 Private release infrastructure, credentials, signing keys, mutable deployment state, and unpublished operational research
 must remain outside this repository. Static checks do not certify Windows runtime compatibility; test changes on a
- disposable supported environment before applying them to a creator or gaming machine.
+disposable supported environment before applying them to a creator or gaming machine.

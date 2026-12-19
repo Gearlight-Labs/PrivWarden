@@ -1,8 +1,7 @@
 version: 2
 updates:
-  # Main service
-  - package-ecosystem: "nuget"
-    directory: "/src/StreamGuard"
+  - package-ecosystem: "npm"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -13,18 +12,9 @@ updates:
       - "dependencies"
     commit-message:
       prefix: "bump"
-    ignore:
-      # Major/minor updates need manual review — only auto-merge patches
-      - dependency-name: "Microsoft.Extensions.Hosting"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      - dependency-name: "Microsoft.Extensions.Hosting.WindowsServices"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      - dependency-name: "Microsoft.Extensions.Logging.EventLog"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
-  # Tray app
-  - package-ecosystem: "nuget"
-    directory: "/src/StreamGuardTray"
+  - package-ecosystem: "github-actions"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -35,6 +25,3 @@ updates:
       - "dependencies"
     commit-message:
       prefix: "bump"
-    ignore:
-      - dependency-name: "System.ServiceProcess.ServiceController"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
