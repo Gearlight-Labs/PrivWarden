@@ -15,6 +15,7 @@ jobs:
       - name: Verify all commit authors
         run: |
           ALLOWED_EMAIL="gearlightlabs@gmail.com"
+          ALLOWED_GITHUB_EMAIL="199305568+Gearlight-Labs@users.noreply.github.com"
           FAILED=0
 
           while IFS= read -r line; do
@@ -22,11 +23,7 @@ jobs:
             author_email=$(echo "$line" | awk '{print $2}')
             committer_email=$(echo "$line" | awk '{print $3}')
 
-            if [ "$committer_email" = "noreply@github.com" ]; then
-              continue
-            fi
-
-            if [ "$author_email" != "$ALLOWED_EMAIL" ]; then
+            if [ "$author_email" != "$ALLOWED_EMAIL" ] && [ "$author_email" != "$ALLOWED_GITHUB_EMAIL" ]; then
               echo "❌ Commit $sha has unexpected author email: $author_email"
               FAILED=1
             fi
@@ -34,7 +31,7 @@ jobs:
 
           if [ "$FAILED" -eq 1 ]; then
             echo "One or more commits have unauthorized author emails."
-            echo "All commits must be authored by: $ALLOWED_EMAIL"
+            echo "All commits must be authored by: $ALLOWED_EMAIL or $ALLOWED_GITHUB_EMAIL"
             exit 1
           fi
 
