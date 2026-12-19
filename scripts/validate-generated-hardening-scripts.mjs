@@ -10,8 +10,8 @@ if (!collection || !Array.isArray(collection.actions)) {
   throw new Error("Collection must contain an actions array.");
 }
 
-const steps = collection.actions.flatMap((category) =>
-  (category.children ?? []).map((step) => ({ ...step, category: category.category }))
+const actions = collection.actions.flatMap((category) =>
+  (category.children ?? []).map((action) => ({ ...action, category: category.category }))
 );
 const modes = [
   ["Apply", "code"],
@@ -20,27 +20,27 @@ const modes = [
 ];
 const findings = [];
 
-const duplicateIds = [...new Set(steps.map((step) => step.id))].filter(
-  (id) => steps.filter((step) => step.id === id).length > 1
+const duplicateIds = [...new Set(actions.map((action) => action.id))].filter(
+  (id) => actions.filter((action) => action.id === id).length > 1
 );
 if (duplicateIds.length) findings.push(`ERROR: duplicate action IDs: ${duplicateIds.join(", ")}`);
 
 for (const [mode, field] of modes) {
   const emittedIds = [];
-  for (const step of steps) {
-    const source = String(step[field] ?? "");
-    emittedIds.push(step.id);
-    if (!step.manual && !source.trim()) {
-      findings.push(`ERROR: ${mode} has no command for automatic action ${step.id}`);
+  for (const action of actions) {
+    const payload = String(action[field] ?? "");
+    emittedIds.push(action.id);
+    if (!action.manual && !payload.trim()) {
+      findings.push(`ERROR: ${mode} has no command for automatic action ${action.id}`);
     }
-    if (step.manual && /(?:Set-|New-ItemProperty|Remove-Item|Set-Service|Stop-Service|Disable-|Enable-|cmdkey\s+\/delete)/i.test(source)) {
-      findings.push(`ERROR: ${mode} manual-only action ${step.id} contains a state-changing command`);
+    if (action.manual && /(?:Set-|New-ItemProperty|Remove-Item|Set-Service|Stop-Service|Disable-|Enable-|cmdkey\s+\/delete)/i.test(payload)) {
+      findings.push(`ERROR: ${mode} manual-only action ${action.id} contains a state-changing command`);
     }
-    if (mode === "Audit" && /(?:Set-ItemProperty|New-ItemProperty|Remove-Item|Set-Service|Stop-Service|Disable-ScheduledTask|Enable-ScheduledTask|cmdkey\s+\/delete)/i.test(source)) {
-      findings.push(`ERROR: Audit command for ${step.id} contains a state-changing command`);
+    if (mode === "Audit" && /(?:Set-ItemProperty|New-ItemProperty|Remove-Item|Set-Service|Stop-Service|Disable-ScheduledTask|Enable-ScheduledTask|cmdkey\s+\/delete)/i.test(payload)) {
+      findings.push(`ERROR: Audit command for ${action.id} contains a state-changing command`);
     }
-    if (!step.manual && /\.StartupType|\.StartType/.test(source) && mode === "Audit") {
-      findings.push(`ERROR: Audit command for ${step.id} relies on a non-guaranteed service startup property`);
+    if (!action.manual && /\.StartupType|\.StartType/.test(payload) && mode === "Audit") {
+      findings.push(`ERROR: Audit command for ${action.id} relies on a non-guaranteed service startup property`);
     }
   }
   if (new Set(emittedIds).size !== emittedIds.length) {
@@ -53,10 +53,10 @@ const summary = [
   "",
   `Source: \`${sourcePath.split("/").pop()}\``,
   "",
-  `- **Action occurrences:** ${steps.length}`,
-  `- **Automatic actions:** ${steps.filter((step) => !step.manual).length}`,
-  `- **Manual-only actions:** ${steps.filter((step) => step.manual).length}`,
-  `- **Apply/Audit/Undo action coverage:** ${steps.length} occurrences per mode`,
+  `- **Action occurrences:** ${actions.length}`,
+  `- **Automatic actions:** ${actions.filter((action) => !action.manual).length}`,
+  `- **Manual-only actions:** ${actions.filter((action) => action.manual).length}`,
+  `- **Apply/Audit/Undo action coverage:** ${actions.length} occurrences per mode`,
   `- **Status:** ${findings.length ? "FAIL" : "PASS"}`,
   "",
   "## Findings",

@@ -3,17 +3,19 @@ import { resolve } from "node:path";
 import yaml from "js-yaml";
 
 const sourcePath = resolve(process.argv[2] ?? "windows_v503.yaml");
-const raw = yaml.load(readFileSync(sourcePath, "utf8"));
-const steps = (raw.actions ?? []).flatMap((action) => (action.children ?? []).map((step) => ({ ...step, category: action.category })));
+const collection = yaml.load(readFileSync(sourcePath, "utf8"));
+const actions = (collection.actions ?? []).flatMap((category) =>
+  (category.children ?? []).map((step) => ({ ...step, category: category.category }))
+);
 const profiles = new Map();
 
-for (const step of steps) {
-  const recommended = Array.isArray(step.recommend)
-    ? step.recommend
-    : String(step.recommend ?? "").split(",");
-  for (const profile of recommended.map((item) => String(item).trim()).filter(Boolean)) {
+for (const action of actions) {
+  const recommendations = Array.isArray(action.recommend)
+    ? action.recommend
+    : String(action.recommend ?? "").split(",");
+  for (const profile of recommendations.map((item) => String(item).trim()).filter(Boolean)) {
     if (!profiles.has(profile)) profiles.set(profile, []);
-    profiles.get(profile).push(step);
+    profiles.get(profile).push(action);
   }
 }
 
@@ -28,36 +30,43 @@ const prohibitedDefaultPatterns = [
 ];
 
 for (const [profile, selected] of profiles) {
-  const code = selected.map((step) => String(step.code ?? "")).join("\n");
+  const selectedCode = selected.map((action) => String(action.code ?? "")).join("\n");
   for (const { label, pattern } of prohibitedDefaultPatterns) {
-    if (pattern.test(code)) failures.push(`${profile}: prohibited ${label} is still recommended by default.`);
+    if (pattern.test(selectedCode)) {
+      failures.push(`${profile}: prohibited ${label} is still recommended by default.`);
+    }
   }
 }
 
-const manualSteps = steps.filter((step) => step.manual === true);
-for (const step of manualSteps) {
-  const code = String(step.code ?? "");
-  if (!code.includes("[MANUAL]")) failures.push(`${step.id}: manual step does not emit a manual-only notice.`);
-  if (/(Set-ItemProperty|New-ItemProperty|Set-Service|Set-DnsClientServerAddress|Add-Content|Set-Content|Remove-Item|Set-Acl|Disable-ScheduledTask)/i.test(code)) {
-    failures.push(`${step.id}: manual step still contains a system-changing command.`);
+const manualActions = actions.filter((action) => action.manual === true);
+for (const action of manualActions) {
+  const applyCode = String(action.code ?? "");
+  if (!applyCode.includes("[MANUAL]")) {
+    failures.push(`${action.id}: manual step does not emit a manual-only notice.`);
+  }
+  if (/(Set-ItemProperty|New-ItemProperty|Set-Service|Set-DnsClientServerAddress|Add-Content|Set-Content|Remove-Item|Set-Acl|Disable-ScheduledTask)/i.test(applyCode)) {
+    failures.push(`${action.id}: manual step still contains a system-changing command.`);
   }
 }
 
 for (const id of ["MAL03", "MAL05", "MAL06", "MAL09", "THR11"]) {
-  const step = steps.find((candidate) => candidate.id === id);
-  if (!step) {
+  const action = actions.find((candidate) => candidate.id === id);
+  if (!action) {
     failures.push(`${id}: reviewed action is missing.`);
     continue;
   }
   for (const field of ["description", "caution", "docs", "source", "checkCode", "revertCode"]) {
-    if (!String(step[field] ?? "").trim()) failures.push(`${id}: required ${field} is missing.`);
+    if (!String(action[field] ?? "").trim()) failures.push(`${id}: required ${field} is missing.`);
   }
 }
 
-const knownHostsActions = ["THR11", "NET06", "NET12", "SBK01", "SBK02", "SBK03", "SBK04"];
-for (const id of knownHostsActions) {
-  const step = steps.find((candidate) => candidate.id === id);
-  if (!step?.manual || (Array.isArray(step.recommend) ? step.recommend.length : String(step.recommend ?? "").trim().length > 0)) {
+const hostsBlockingActionIds = ["THR11", "NET06", "NET12", "SBK01", "SBK02", "SBK03", "SBK04"];
+for (const id of hostsBlockingActionIds) {
+  const action = actions.find((candidate) => candidate.id === id);
+  const hasProfileRecommendations = Array.isArray(action?.recommend)
+    ? action.recommend.length > 0
+    : String(action?.recommend ?? "").trim().length > 0;
+  if (!action?.manual || hasProfileRecommendations) {
     failures.push(`${id}: large or static hosts blocking must remain manual-only and outside default profiles.`);
   }
 }
@@ -67,4 +76,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log(`Reviewed collection validation passed: ${steps.length} actions, ${profiles.size} default profiles, ${manualSteps.length} manual-only actions.`);
+console.log(`Reviewed collection validation passed: ${actions.length} actions, ${profiles.size} default profiles, ${manualActions.length} manual-only actions.`);

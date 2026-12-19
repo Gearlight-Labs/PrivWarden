@@ -11,7 +11,7 @@ if (!collection || !Array.isArray(collection.actions)) {
 }
 
 const actions = collection.actions.flatMap((category) =>
-  (category.children ?? []).map((step) => ({ ...step, category: category.category }))
+  (category.children ?? []).map((action) => ({ ...action, category: category.category }))
 );
 
 const byId = new Map();
@@ -30,7 +30,7 @@ for (const action of actions) {
   byName.set(normalizedName, nameEntries);
 }
 
-function compact(value) {
+function escapeCell(value) {
   return String(value ?? "")
     .replace(/\s+/g, " ")
     .replace(/\|/g, "\\|")
@@ -38,23 +38,23 @@ function compact(value) {
 }
 
 function reviewAction(action) {
-  const apply = String(action.code ?? "");
-  const check = String(action.checkCode ?? "");
-  const undo = String(action.revertCode ?? "");
+  const applyCode = String(action.code ?? "");
+  const auditCode = String(action.checkCode ?? "");
+  const undoCode = String(action.revertCode ?? "");
   const findings = [];
   const automatic = !action.manual;
 
-  if (automatic && !apply.trim()) findings.push("ERROR: automatic action has no Apply command");
-  if (automatic && !check.trim()) findings.push("ERROR: automatic action has no Audit command");
-  if (automatic && !undo.trim()) findings.push("ERROR: automatic action has no Undo command");
-  if (automatic && /Remove-Item\b/i.test(apply)) findings.push("REVIEW: destructive Remove-Item command");
-  if (automatic && /cmdkey\s+\/delete/i.test(apply)) findings.push("REVIEW: irreversible credential deletion");
-  if (automatic && /Set-NetConnectionProfile\b/i.test(apply)) findings.push("REVIEW: network-category change requires state backup");
-  if (automatic && /\.StartupType|\.StartType/.test(check)) findings.push("REVIEW: Get-Service startup-type property may be unavailable; verify with CIM service state");
-  if (automatic && /New-ItemProperty\s+-Path\s+"HKLM:\\SOFTWARE\\Policies\\Google\\Chrome"/i.test(apply) && !/New-Item\s+-Path\s+"HKLM:\\SOFTWARE\\Policies\\Google\\Chrome"/i.test(apply)) {
+  if (automatic && !applyCode.trim()) findings.push("ERROR: automatic action has no Apply command");
+  if (automatic && !auditCode.trim()) findings.push("ERROR: automatic action has no Audit command");
+  if (automatic && !undoCode.trim()) findings.push("ERROR: automatic action has no Undo command");
+  if (automatic && /Remove-Item\b/i.test(applyCode)) findings.push("REVIEW: destructive Remove-Item command");
+  if (automatic && /cmdkey\s+\/delete/i.test(applyCode)) findings.push("REVIEW: irreversible credential deletion");
+  if (automatic && /Set-NetConnectionProfile\b/i.test(applyCode)) findings.push("REVIEW: network-category change requires state backup");
+  if (automatic && /\.StartupType|\.StartType/.test(auditCode)) findings.push("REVIEW: Get-Service startup-type property may be unavailable; verify with CIM service state");
+  if (automatic && /New-ItemProperty\s+-Path\s+"HKLM:\\SOFTWARE\\Policies\\Google\\Chrome"/i.test(applyCode) && !/New-Item\s+-Path\s+"HKLM:\\SOFTWARE\\Policies\\Google\\Chrome"/i.test(applyCode)) {
     findings.push("REVIEW: Chrome policy parent key is not created before writing values");
   }
-  if (action.manual && (apply.includes("Remove-Item") || apply.includes("Set-ItemProperty") || apply.includes("Set-Service"))) {
+  if (action.manual && (applyCode.includes("Remove-Item") || applyCode.includes("Set-ItemProperty") || applyCode.includes("Set-Service"))) {
     findings.push("ERROR: manual-only action contains a system-changing command");
   }
   if (!action.source) findings.push("ERROR: source URL missing");
@@ -67,7 +67,7 @@ const duplicateIds = [...byId.entries()].filter(([, entries]) => entries.length 
 const duplicateNames = [...byName.entries()].filter(([, entries]) => entries.length > 1);
 const rows = actions.map((action) => {
   const findings = reviewAction(action);
-  return `| ${action.id} | ${compact(action.category)} | ${action.manual ? "Manual-only" : "Automatic"} | ${action.recommend?.length ?? 0} | ${findings.join("; ")} |`;
+  return `| ${action.id} | ${escapeCell(action.category)} | ${action.manual ? "Manual-only" : "Automatic"} | ${action.recommend?.length ?? 0} | ${findings.join("; ")} |`;
 });
 
 const report = [
