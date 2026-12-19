@@ -15,9 +15,9 @@ Static validation does not certify Windows runtime compatibility. Test changes o
 
 ---
 
-## v5.0.1 — 2026-06-15
+## v5.0.1 — 2026-06-15 (historical; superseded)
 
-Added automatic hosts file deduplication to prevent slowdowns from duplicate entries. The script now runs deduplication in all modes (Apply, Check/Audit, and Undo) as an emergency cleanup feature.
+This historical entry described an older implementation. Its hosts-file behavior is not part of the current reviewed collection; current Check/Audit and Undo paths must remain read-only with respect to unrelated state.
 
 **What's new:**
 - Automatic deduplication after any profile execution
@@ -31,17 +31,17 @@ This prevents the hosts file from growing unbounded and causing DNS slowdowns.
 
 ---
 
-## v5.0.0 — 2026-06-15
+## v5.0.0 — 2026-06-15 (historical; superseded)
 
-Major update with 103 total hardening steps across 10 categories. This is the most comprehensive version yet.
+This historical release described an earlier 103-step collection. Its counts, compatibility statements, profile contents, and testing status do not describe the current reviewed collection.
 
 **What's new:**
 - Added 22 new hardening steps across multiple categories
-- Windows 11 24H2 full compatibility with DNS cache handling warnings
+- Windows 11 compatibility work was described at the time; it was not a runtime certification for every device or update.
 - Enhanced threat blocking with updated domain lists
 - Improved script generation and execution reliability
 - Better error handling and recovery options
-- All profiles updated and tested
+- Profiles were updated for that historical release; do not treat this as current runtime test evidence.
 
 **Profiles available:**
 - Minimal (7 steps) — bare essentials
@@ -59,7 +59,7 @@ Major update with 103 total hardening steps across 10 categories. This is the mo
 - Audit/Check — verify without making changes
 - Undo — safely revert all changes
 
-Everything runs locally. No data collection. No accounts. No telemetry.
+The historical release was designed for local execution. That statement is not a substitute for reviewing the current source, network behavior, or third-party components.
 
 ---
 

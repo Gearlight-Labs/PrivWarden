@@ -28,7 +28,7 @@ scripting:
     Write-Host "  Errors  : $pwcntError" -ForegroundColor Red
     Write-Host "  Elapsed : $pwelapsed s" -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "IMPORTANT: Reboot your PC for all changes to take effect." -ForegroundColor Yellow
+    Write-Host "IMPORTANT: Some changes may require a reboot; follow each action's reboot guidance." -ForegroundColor Yellow
     Write-Host "Stay safe. — PrivacyWarden" -ForegroundColor DarkCyan
 actions:
   - category: Network Privacy & ISP Snooping Prevention
@@ -2443,7 +2443,7 @@ actions:
         manual: false
   - category: IRL Streaming Protection
     description: >-
-      Specialized protections for IRL streamers: location lockdown, EXIF stripping, hotspot isolation, evil twin
+      Specialized guidance for IRL streamers: location controls, metadata review, hotspot isolation, and evil-twin awareness
       prevention, RTMP key protection, UPnP blocking, and standby network leak prevention.
     children:
       - id: IRL01

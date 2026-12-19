@@ -24,15 +24,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
+          cache: npm
 
-      - name: Install validator dependency
-        run: npm install --no-save --ignore-scripts js-yaml@4.1.0
+      - name: Install validator dependencies
+        run: npm ci
 
       - name: Validate collection structure
         run: node scripts/validate-reviewed-collection.mjs collections/windows_v503.yaml
@@ -40,12 +41,26 @@ jobs:
       - name: Review command inventory
         run: |
           node scripts/review-hardening-commands.mjs \
-            collections/windows_v503.yaml /tmp/HARDENING_COMMAND_INVENTORY.md
+            collections/windows_v503.yaml docs/HARDENING_COMMAND_INVENTORY.md
 
       - name: Validate generated payloads
         run: |
           node scripts/validate-generated-hardening-scripts.mjs \
-            collections/windows_v503.yaml /tmp/HARDENING_GENERATED_SCRIPT_VALIDATION.md
+            collections/windows_v503.yaml docs/HARDENING_GENERATED_SCRIPT_VALIDATION.md
+
+      - name: Reject retired operational paths
+        run: |
+          test ! -e .github/workflows/deploy-collection.yml
+          test ! -e .github/workflows/encrypt-collection.yml
+          test ! -e scripts/Setup-PrivacyWarden-Hardening.ps1
+          test ! -e scripts/encrypt-collection.mjs
+          test ! -e scripts/encrypt-collection-v3.mjs
+          test ! -e scripts/update-collection.sh
+          test ! -e collections/linux.bin
+          ! grep -RInE 'VPS_KEY|VPS_HOST|BEARER_TOKEN|linux\.bin|windows\.bin' \
+            scripts collections --exclude='windows_v503.yaml'
 
       - name: Check repository diff
-        run: git diff --check
+        run: |
+          git diff --check
+          git diff --exit-code -- docs/HARDENING_COMMAND_INVENTORY.md docs/HARDENING_GENERATED_SCRIPT_VALIDATION.md
