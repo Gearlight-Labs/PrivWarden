@@ -1,0 +1,3088 @@
+version: 5.2.1-command-review
+author: PrivacyWarden Team
+website: https://privwarden.org
+repository: https://github.com/Gearlight-Labs/PrivacyWarden
+description: >-
+  Command-reviewed Windows hardening guidance that audits settings first, leaves compatibility choices to manual
+  review, and includes validated Apply/Audit/Undo metadata for streamers, VTubers, and gaming PCs.
+updated: '2026-12-19'
+scripting:
+  language: powershell
+  authority: PrivacyWarden reviewed collection generator
+  reviewMode: -Review (preview only; no Windows changes)
+  startCode: |
+    $ErrorActionPreference = "Continue"
+    $ProgressPreference = "SilentlyContinue"
+    $pwstartTime = Get-Date
+    $pwcntOK = 0; $pwcntSkip = 0; $pwcntMissing = 0; $pwcntManual = 0; $pwcntError = 0
+  endCode: |
+    $pwelapsed = [math]::Round(((Get-Date) - $pwstartTime).TotalSeconds, 1)
+    Write-Host ""
+    Write-Host "================================================" -ForegroundColor Cyan
+    Write-Host "  PrivacyWarden v5.2.1 — Hardening Complete" -ForegroundColor Cyan
+    Write-Host "================================================" -ForegroundColor Cyan
+    Write-Host "  OK      : $pwcntOK" -ForegroundColor Green
+    Write-Host "  Skipped : $pwcntSkip" -ForegroundColor DarkGray
+    Write-Host "  Missing : $pwcntMissing" -ForegroundColor Yellow
+    Write-Host "  Manual  : $pwcntManual" -ForegroundColor Cyan
+    Write-Host "  Errors  : $pwcntError" -ForegroundColor Red
+    Write-Host "  Elapsed : $pwelapsed s" -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host "IMPORTANT: Reboot your PC for all changes to take effect." -ForegroundColor Yellow
+    Write-Host "Stay safe. — PrivacyWarden" -ForegroundColor DarkCyan
+actions:
+  - category: Network Privacy & ISP Snooping Prevention
+    description: >-
+      Disables LLMNR, NetBIOS, WPAD, Teredo, and other protocols that let attackers steal credentials or intercept
+      traffic. Includes VPN-friendly DNS leak prevention and WebRTC IP protection.
+    children:
+      - id: NET01
+        name: Set DNS to Control D Malware (manual choice)
+        description: >-
+          This network behavior is a compatibility-sensitive preference. Review it per active adapter, network, VPN, and
+          local-domain requirement rather than applying it to every interface.
+        recommend: []
+        tags:
+          - network
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Choose one resolver policy deliberately. It can affect captive portals, local device names, VPN behavior,
+          parental controls, and a work or school network. Do not apply it to every adapter automatically.
+        docs: >-
+          Prefer protective DNS for domain filtering instead of appending a large hosts file. Control D publishes a
+          Malware resolver example (76.76.2.1 / 76.76.10.1), but it is a resolver choice—not a universal Windows
+          security baseline.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: NET02
+        name: Set DNS to Control D Ads+Malware (manual choice)
+        description: >-
+          This network behavior is a compatibility-sensitive preference. Review it per active adapter, network, VPN, and
+          local-domain requirement rather than applying it to every interface.
+        recommend: []
+        tags:
+          - network
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Choose one resolver policy deliberately. It can affect captive portals, local device names, VPN behavior,
+          parental controls, and a work or school network. Do not apply it to every adapter automatically.
+        docs: >-
+          Prefer protective DNS for domain filtering instead of appending a large hosts file. Control D publishes a
+          Malware resolver example (76.76.2.1 / 76.76.10.1), but it is a resolver choice—not a universal Windows
+          security baseline.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: NET03
+        name: Enable Windows Firewall
+        description: Ensures Windows Defender Firewall is enabled on all profiles (Domain, Private, Public).
+        recommend: Recommended, Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - network
+        code: |
+          Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled True
+        checkCode: |
+          $a = (Get-NetFirewallProfile -Profile Public).Enabled
+          if ($a -eq $true) { return $true } else { return $false }
+        revertCode: |
+          Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled False
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: >-
+          Review active adapters, VPNs, captive portals, and local-network requirements before applying network
+          controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: NET04
+        name: Block Inbound Connections (Public Profile)
+        description: Blocks all inbound connections on the Public network profile to prevent unauthorized network access.
+        recommend: Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - network
+        code: |
+          Set-NetFirewallProfile -Profile Public -DefaultInboundAction Block
+        checkCode: |
+          $a = (Get-NetFirewallProfile -Profile Public).DefaultInboundAction
+          if ($a -eq "Block") { return $true } else { return $false }
+        revertCode: |
+          Set-NetFirewallProfile -Profile Public -DefaultInboundAction Allow
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: >-
+          Review active adapters, VPNs, captive portals, and local-network requirements before applying network
+          controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: NET05
+        name: Disable Network Discovery
+        description: Disables network discovery and file sharing to prevent LAN-based reconnaissance.
+        recommend: Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - network
+        code: |
+          Set-NetFirewallRule -DisplayGroup "Network Discovery" -Enabled False
+        checkCode: |
+          $a = (Get-NetFirewallRule -DisplayGroup "Network Discovery" | Select-Object -First 1).Enabled
+          if ($a -eq $false) { return $true } else { return $false }
+        revertCode: |
+          Set-NetFirewallRule -DisplayGroup "Network Discovery" -Enabled True
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: >-
+          Review active adapters, VPNs, captive portals, and local-network requirements before applying network
+          controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: NET06
+        name: Block Microsoft Telemetry Domains in Hosts (manual review) (manual choice)
+        description: >-
+          This network behavior is a compatibility-sensitive preference. Review it per active adapter, network, VPN, and
+          local-domain requirement rather than applying it to every interface.
+        recommend: []
+        tags:
+          - network
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Choose one resolver policy deliberately. It can affect captive portals, local device names, VPN behavior,
+          parental controls, and a work or school network. Do not apply it to every adapter automatically.
+        docs: >-
+          Prefer protective DNS for domain filtering instead of appending a large hosts file. Control D publishes a
+          Malware resolver example (76.76.2.1 / 76.76.10.1), but it is a resolver choice—not a universal Windows
+          security baseline.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: NET07
+        name: Redirect NTP to NIST / NTP Pool (manual choice)
+        description: >-
+          This network behavior is a compatibility-sensitive preference. Review it per active adapter, network, VPN, and
+          local-domain requirement rather than applying it to every interface.
+        recommend: []
+        tags:
+          - network
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Choose one resolver policy deliberately. It can affect captive portals, local device names, VPN behavior,
+          parental controls, and a work or school network. Do not apply it to every adapter automatically.
+        docs: >-
+          Prefer protective DNS for domain filtering instead of appending a large hosts file. Control D publishes a
+          Malware resolver example (76.76.2.1 / 76.76.10.1), but it is a resolver choice—not a universal Windows
+          security baseline.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: NET08
+        name: Disable browser DoH overrides (Chrome + Edge) (manual choice)
+        description: >-
+          This network behavior is a compatibility-sensitive preference. Review it per active adapter, network, VPN, and
+          local-domain requirement rather than applying it to every interface.
+        recommend: []
+        tags:
+          - network
+          - dns
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Choose one resolver policy deliberately. It can affect captive portals, local device names, VPN behavior,
+          parental controls, and a work or school network. Do not apply it to every adapter automatically.
+        docs: >-
+          Prefer protective DNS for domain filtering instead of appending a large hosts file. Control D publishes a
+          Malware resolver example (76.76.2.1 / 76.76.10.1), but it is a resolver choice—not a universal Windows
+          security baseline.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: NET09
+        name: Disable OS-level DoH/DoT overrides & configure Control D Free DNS (manual choice)
+        description: >-
+          This network behavior is a compatibility-sensitive preference. Review it per active adapter, network, VPN, and
+          local-domain requirement rather than applying it to every interface.
+        recommend: []
+        tags:
+          - network
+          - dns
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Choose one resolver policy deliberately. It can affect captive portals, local device names, VPN behavior,
+          parental controls, and a work or school network. Do not apply it to every adapter automatically.
+        docs: >-
+          Prefer protective DNS for domain filtering instead of appending a large hosts file. Control D publishes a
+          Malware resolver example (76.76.2.1 / 76.76.10.1), but it is a resolver choice—not a universal Windows
+          security baseline.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: NET10
+        name: DNS leak prevention (VPN-friendly) (manual choice)
+        description: >-
+          This network behavior is a compatibility-sensitive preference. Review it per active adapter, network, VPN, and
+          local-domain requirement rather than applying it to every interface.
+        recommend: []
+        tags:
+          - network
+          - dns
+          - vpn-friendly
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Choose one resolver policy deliberately. It can affect captive portals, local device names, VPN behavior,
+          parental controls, and a work or school network. Do not apply it to every adapter automatically.
+        docs: >-
+          Prefer protective DNS for domain filtering instead of appending a large hosts file. Control D publishes a
+          Malware resolver example (76.76.2.1 / 76.76.10.1), but it is a resolver choice—not a universal Windows
+          security baseline.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: NET11
+        name: Disable Windows Teredo IPv6 tunneling
+        description: Disables Teredo IPv6 tunneling which can bypass firewall rules and expose your real IP.
+        recommend: Recommended, Network & Privacy, IRL Streamer, Gaming, Competitive, Paranoid, VTuber Gaming
+        tags:
+          - network
+        code: |
+          netsh interface ipv6 set teredo disabled 2>$null | Out-Null
+          netsh interface ipv6 set 6to4 state disabled 2>$null | Out-Null
+          netsh interface ipv6 set isatap state disabled 2>$null | Out-Null
+          Write-Host "    [OK] Teredo/6to4/ISATAP IPv6 tunneling disabled" -ForegroundColor Green
+        checkCode: |
+          $teredo = (netsh interface ipv6 show teredo 2>$null) -join ' '
+
+          if ($teredo -match 'disabled') { Write-Host "    [OK] Teredo IPv6 tunneling is disabled" -ForegroundColor Green } else { Write-Host "    [MISSING] Teredo IPv6 tunneling is still active" -ForegroundColor Yellow }
+        revertCode: |
+          netsh interface ipv6 set teredo default 2>$null | Out-Null
+          netsh interface ipv6 set 6to4 state enabled 2>$null | Out-Null
+          Write-Host "    [OK] Teredo/6to4 tunneling restored to default" -ForegroundColor Green
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: >-
+          Review active adapters, VPNs, captive portals, and local-network requirements before applying network
+          controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: NET12
+        name: Block Microsoft telemetry domains (hosts file) (manual review) (manual choice)
+        description: >-
+          This network behavior is a compatibility-sensitive preference. Review it per active adapter, network, VPN, and
+          local-domain requirement rather than applying it to every interface.
+        recommend: []
+        tags:
+          - network
+          - telemetry
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Choose one resolver policy deliberately. It can affect captive portals, local device names, VPN behavior,
+          parental controls, and a work or school network. Do not apply it to every adapter automatically.
+        docs: >-
+          Prefer protective DNS for domain filtering instead of appending a large hosts file. Control D publishes a
+          Malware resolver example (76.76.2.1 / 76.76.10.1), but it is a resolver choice—not a universal Windows
+          security baseline.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: NET13
+        name: Restrict BITS service (manual choice)
+        description: >-
+          This network behavior is a compatibility-sensitive preference. Review it per active adapter, network, VPN, and
+          local-domain requirement rather than applying it to every interface.
+        recommend: []
+        tags:
+          - network
+          - telemetry
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Choose one resolver policy deliberately. It can affect captive portals, local device names, VPN behavior,
+          parental controls, and a work or school network. Do not apply it to every adapter automatically.
+        docs: >-
+          Prefer protective DNS for domain filtering instead of appending a large hosts file. Control D publishes a
+          Malware resolver example (76.76.2.1 / 76.76.10.1), but it is a resolver choice—not a universal Windows
+          security baseline.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: NET14
+        name: Review Edge WebRTC IP handling (manual)
+        description: >-
+          Review the current Edge WebRTC IP-handling policy for your browser version, VPN, calls, streaming tools, and
+          local-network needs. No policy is applied automatically because the current control is origin-specific and can
+          change WebRTC connectivity.
+        recommend: []
+        tags:
+          - network
+          - ip-protection
+          - manual
+          - evidence-reviewed
+        code: |-
+          Write-Host "    [MANUAL] Review Edge WebRTC IP handling before changing browser policy." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Verify the policy and calls in your installed Edge version." -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert WebRTC policy only through your reviewed browser-management path." -ForegroundColor Cyan
+        source: https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/webrtciphandlingurl
+        caution: >-
+          WebRTC policy scope is browser- and origin-specific. It cannot prove that every application, browser, VPN, or
+          network path is free of IP exposure, and it can interrupt calls or streaming workflows.
+        docs: Use the current Edge policy documentation and test calls, streams, VPN behavior, and local-network access before enforcement.
+        manual: true
+  - category: Windows Telemetry & Tracking
+    description: >-
+      Turns off the most invasive Windows tracking features including Telemetry, Recall AI, Cortana, Advertising ID,
+      Windows Copilot, and app permission access to camera/mic/location.
+    children:
+      - id: TEL01
+        name: Review diagnostic service changes (manual)
+        description: >-
+          Windows diagnostic services support telemetry, troubleshooting, and update-quality reporting. PrivacyWarden
+          does not disable them automatically; use the diagnostic-data policy supported by your Windows edition instead.
+        recommend: []
+        tags:
+          - telemetry
+          - evidence-reviewed
+          - command-reviewed
+          - manual
+        code: |-
+          Write-Host "    [MANUAL] Use the edition-aware diagnostic-data policy and review service impacts before changing services." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Review Windows Diagnostics & feedback and the supported diagnostic-data policy." -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Restore service changes only to a documented prior state." -ForegroundColor Cyan
+        manual: true
+        source: https://learn.microsoft.com/en-us/windows/privacy/configure-windows-diagnostic-data-in-your-organization
+        caution: Disabling diagnostic services can affect troubleshooting and update-quality reporting; it is not a universal privacy control.
+        docs: Use TEL07 for the edition-supported diagnostic-data minimum and keep Windows Update feedback trade-offs in mind.
+      - id: TEL02
+        name: Disable Advertising ID
+        description: Stops Windows from assigning you an ad tracking ID used across apps.
+        recommend: Recommended, Network & Privacy, IRL Streamer, Gaming, Competitive, Paranoid, VTuber Gaming
+        tags:
+          - telemetry
+          - tracking
+        code: |
+          New-Item -Path "HKLM:\Software\Policies\Microsoft\Windows\AdvertisingInfo" -Force | Out-Null
+
+          New-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\AdvertisingInfo" -Name "DisabledForUser" -Value 1 -PropertyType DWORD -Force | Out-Null
+
+          Write-Host "    [OK] Advertising ID disabled" -ForegroundColor Green
+        checkCode: |
+          $check = Get-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\AdvertisingInfo" -Name "DisabledForUser" -ErrorAction SilentlyContinue
+
+          if ($check.DisabledForUser -eq 1) { Write-Host "    [OK] Advertising ID is disabled" -ForegroundColor Green }
+          else { Write-Host "    [MISSING] Advertising ID is not disabled" -ForegroundColor Yellow }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\AdvertisingInfo" -Name "DisabledForUser" -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] Advertising ID setting reverted" -ForegroundColor Green
+        source: https://learn.microsoft.com/en-us/windows/configuration/configure-windows-diagnostic-data-in-your-organization
+        caution: Windows edition and feature availability can affect policy behavior.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: TEL03
+        name: Disable Activity History / Timeline
+        description: Stops Windows from recording and syncing your app usage history to Microsoft.
+        recommend: Recommended, Network & Privacy, IRL Streamer, Gaming, Competitive, Paranoid, VTuber Gaming
+        tags:
+          - telemetry
+          - tracking
+        code: |
+          New-Item -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Force | Out-Null
+
+          New-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Name "PublishUserActivities" -Value 0 -PropertyType DWORD -Force | Out-Null
+
+          Write-Host "    [OK] Activity History disabled" -ForegroundColor Green
+        checkCode: |
+          $check = Get-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Name "PublishUserActivities" -ErrorAction SilentlyContinue
+
+          if ($check.PublishUserActivities -eq 0) { Write-Host "    [OK] Activity History is disabled" -ForegroundColor Green } else { Write-Host "    [MISSING] Activity History is not disabled" -ForegroundColor Yellow }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\System" -Name "PublishUserActivities" -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] Activity History setting reverted" -ForegroundColor Green
+        source: https://learn.microsoft.com/en-us/windows/configuration/configure-windows-diagnostic-data-in-your-organization
+        caution: Windows edition and feature availability can affect policy behavior.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: TEL04
+        name: Disable Cloud Content & App Suggestions
+        description: Stops Microsoft from pushing sponsored app suggestions into your Start menu.
+        recommend: Recommended, Network & Privacy, IRL Streamer, Gaming, Competitive, Paranoid, VTuber Gaming
+        tags:
+          - telemetry
+        code: |
+          New-Item -Path "HKLM:\Software\Policies\Microsoft\Windows\CloudContent" -Force | Out-Null
+
+          New-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\CloudContent" -Name "DisableWindowsConsumerFeatures" -Value 1 -PropertyType DWORD -Force | Out-Null
+
+          Write-Host "    [OK] Cloud Content disabled" -ForegroundColor Green
+        checkCode: |
+          $check = Get-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\CloudContent" -Name "DisableWindowsConsumerFeatures" -ErrorAction SilentlyContinue
+
+          if ($check.DisableWindowsConsumerFeatures -eq 1) { Write-Host "    [OK] Cloud Content is disabled" -ForegroundColor Green } else { Write-Host "    [MISSING] Cloud Content is not disabled" -ForegroundColor Yellow }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\CloudContent" -Name "DisableWindowsConsumerFeatures" -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] Cloud Content setting reverted" -ForegroundColor Green
+        source: https://learn.microsoft.com/en-us/windows/configuration/configure-windows-diagnostic-data-in-your-organization
+        caution: Windows edition and feature availability can affect policy behavior.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: TEL05
+        name: Disable Cortana
+        description: Disables Cortana search assistant and its associated data collection.
+        recommend: Recommended, Network & Privacy, IRL Streamer, Gaming, Competitive, Paranoid, VTuber Gaming
+        tags:
+          - telemetry
+        code: |
+          New-Item -Path "HKLM:\Software\Policies\Microsoft\Windows\Windows Search" -Force | Out-Null
+
+          New-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\Windows Search" -Name "AllowCortana" -Value 0 -PropertyType DWORD -Force | Out-Null
+
+          Write-Host "    [OK] Cortana disabled" -ForegroundColor Green
+        checkCode: |
+          $check = Get-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\Windows Search" -Name "AllowCortana" -ErrorAction SilentlyContinue
+
+          if ($check.AllowCortana -eq 0) { Write-Host "    [OK] Cortana is disabled" -ForegroundColor Green } else {
+          Write-Host "    [MISSING] Cortana is not disabled" -ForegroundColor Yellow }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\Software\Policies\Microsoft\Windows\Windows Search" -Name "AllowCortana" -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] Cortana setting reverted" -ForegroundColor Green
+        source: https://learn.microsoft.com/en-us/windows/configuration/configure-windows-diagnostic-data-in-your-organization
+        caution: Windows edition and feature availability can affect policy behavior.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: TEL06
+        name: Disable Recall snapshot saving
+        description: >-
+          Uses Microsoft’s supported Windows AI policy to prevent Recall from saving screen snapshots on supported
+          systems.
+        recommend: []
+        tags:
+          - telemetry
+          - ai
+          - evidence-reviewed
+          - command-reviewed
+        code: |-
+          New-Item -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI" -Force | Out-Null
+
+          Set-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI" -Name "DisableAIDataAnalysis"
+          -Value 1 -Type DWord -Force
+
+          Write-Host "    [OK] Recall snapshot saving disabled by policy" -ForegroundColor Green
+        checkCode: |-
+          $value = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI" -Name "DisableAIDataAnalysis" -ErrorAction SilentlyContinue).DisableAIDataAnalysis
+
+          if ($value -eq 1) { Write-Host "    [OK] Recall snapshot saving policy is enabled" -ForegroundColor Green }
+          else { Write-Host "    [MISSING] Recall snapshot saving policy is not enabled" -ForegroundColor Yellow }
+        revertCode: |-
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI" -Name "DisableAIDataAnalysis"
+          -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] Recall snapshot saving policy removed" -ForegroundColor Green
+        caution: >-
+          Applies only to supported Windows 11 systems. A restart may be required; this is a privacy preference, not a
+          substitute for disk encryption or account security.
+        docs: Microsoft documents DisableAIDataAnalysis as the supported policy for preventing Recall from saving snapshots.
+        source: https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai
+        manual: false
+      - id: TEL07
+        name: Set Windows diagnostic data to the edition-supported minimum
+        description: Uses Diagnostic data off (0) only on Enterprise, Education, and Server editions; uses Required diagnostic data (1) on consumer editions where 0 is treated as 1.
+        recommend: Recommended, Network & Privacy, IRL Streamer, Gaming, Competitive, Paranoid, VTuber Gaming
+        tags:
+          - telemetry
+        code: |
+          $telPath = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection"
+          if (-not (Test-Path $telPath)) { New-Item -Path $telPath -Force | Out-Null }
+          $productName = (Get-CimInstance Win32_OperatingSystem).Caption
+          $target = if ($productName -match 'Enterprise|Education|Windows Server') { 0 } else { 1 }
+          Set-ItemProperty -Path $telPath -Name "AllowTelemetry" -Value $target -Type DWord -Force
+          $label = if ($target -eq 0) { "Diagnostic data off (Security)" } else { "Required diagnostic data" }
+          Write-Host "    [OK] Diagnostic-data policy set to $label" -ForegroundColor Green
+        checkCode: |
+          $productName = (Get-CimInstance Win32_OperatingSystem).Caption
+          $expected = if ($productName -match 'Enterprise|Education|Windows Server') { 0 } else { 1 }
+          $v = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" -Name "AllowTelemetry" -ErrorAction SilentlyContinue).AllowTelemetry
+          if ($v -eq $expected) { Write-Host "    [OK] Diagnostic-data policy matches this Windows edition" -ForegroundColor Green } else { Write-Host "    [MISSING] Diagnostic-data policy does not match this Windows edition" -ForegroundColor Yellow }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" -Name "AllowTelemetry" -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] Telemetry level policy removed" -ForegroundColor Green
+        source: https://learn.microsoft.com/en-us/windows/configuration/configure-windows-diagnostic-data-in-your-organization
+        caution: Diagnostic data off (0) is supported only on Enterprise, Education, and Server editions; consumer editions use Required diagnostic data (1). Diagnostic data off can reduce feedback about Windows Update failures.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: TEL08
+        name: Disable selected diagnostic scheduled tasks
+        description: >-
+          Disables the listed optional Windows diagnostic tasks only when they are present on the current Windows
+          version.
+        recommend: []
+        tags:
+          - telemetry
+          - evidence-reviewed
+          - command-reviewed
+        code: |-
+          $tasks = @(@{ Path = '\Microsoft\Windows\Application Experience\'; Name = 'Microsoft Compatibility Appraiser'
+          }, @{ Path = '\Microsoft\Windows\Application Experience\'; Name = 'ProgramDataUpdater' }, @{ Path =
+          '\Microsoft\Windows\Autochk\'; Name = 'Proxy' }, @{ Path = '\Microsoft\Windows\Customer Experience Improvement Program\'; Name = 'Consolidator' }, @{ Path = '\Microsoft\Windows\Customer Experience Improvement Program\';
+          Name = 'UsbCeip' }, @{ Path = '\Microsoft\Windows\DiskDiagnostic\'; Name =
+          'Microsoft-Windows-DiskDiagnosticDataCollector' }, @{ Path = '\Microsoft\Windows\Maintenance\'; Name =
+          'WinSAT' }, @{ Path = '\Microsoft\Windows\Media Center\'; Name = 'ehPrivJob' }, @{ Path =
+          '\Microsoft\Windows\NetTrace\'; Name = 'GatherNetworkInfo' }, @{ Path = '\Microsoft\Windows\SettingSync\';
+          Name = 'BackupTask' }, @{ Path = '\Microsoft\Windows\SettingSync\'; Name = 'MetadataSync' }, @{ Path =
+          '\Microsoft\Windows\SettingSync\'; Name = 'NetworkStateChangeTask' })
+
+          $changed = 0
+
+          foreach ($task in $tasks) { $existing = Get-ScheduledTask -TaskPath $task.Path -TaskName $task.Name
+          -ErrorAction SilentlyContinue; if ($existing) { Disable-ScheduledTask -TaskPath $task.Path -TaskName $task.Name -ErrorAction Stop | Out-Null; $changed++ } }
+
+          Write-Host "    [OK] Disabled $changed present diagnostic task(s)" -ForegroundColor Green
+        checkCode: |-
+          $tasks = @(@{ Path = '\Microsoft\Windows\Application Experience\'; Name = 'Microsoft Compatibility Appraiser'
+          }, @{ Path = '\Microsoft\Windows\Application Experience\'; Name = 'ProgramDataUpdater' }, @{ Path =
+          '\Microsoft\Windows\Autochk\'; Name = 'Proxy' }, @{ Path = '\Microsoft\Windows\Customer Experience Improvement Program\'; Name = 'Consolidator' }, @{ Path = '\Microsoft\Windows\Customer Experience Improvement Program\';
+          Name = 'UsbCeip' }, @{ Path = '\Microsoft\Windows\DiskDiagnostic\'; Name =
+          'Microsoft-Windows-DiskDiagnosticDataCollector' }, @{ Path = '\Microsoft\Windows\Maintenance\'; Name =
+          'WinSAT' }, @{ Path = '\Microsoft\Windows\Media Center\'; Name = 'ehPrivJob' }, @{ Path =
+          '\Microsoft\Windows\NetTrace\'; Name = 'GatherNetworkInfo' }, @{ Path = '\Microsoft\Windows\SettingSync\';
+          Name = 'BackupTask' }, @{ Path = '\Microsoft\Windows\SettingSync\'; Name = 'MetadataSync' }, @{ Path =
+          '\Microsoft\Windows\SettingSync\'; Name = 'NetworkStateChangeTask' })
+
+          $present = 0; $disabled = 0
+
+          foreach ($task in $tasks) { $existing = Get-ScheduledTask -TaskPath $task.Path -TaskName $task.Name
+          -ErrorAction SilentlyContinue; if ($existing) { $present++; if ($existing.State -eq 'Disabled') { $disabled++
+          } } }
+
+          if ($present -eq 0) { Write-Host "    [INFO] None of the reviewed tasks exist on this Windows version"
+          -ForegroundColor Cyan } elseif ($disabled -eq $present) { Write-Host "    [OK] All $present present reviewed task(s) are disabled" -ForegroundColor Green } else { Write-Host "    [MISSING] $($present - $disabled)
+          present reviewed task(s) are enabled" -ForegroundColor Yellow }
+        revertCode: |-
+          $tasks = @(@{ Path = '\Microsoft\Windows\Application Experience\'; Name = 'Microsoft Compatibility Appraiser'
+          }, @{ Path = '\Microsoft\Windows\Application Experience\'; Name = 'ProgramDataUpdater' }, @{ Path =
+          '\Microsoft\Windows\Autochk\'; Name = 'Proxy' }, @{ Path = '\Microsoft\Windows\Customer Experience Improvement Program\'; Name = 'Consolidator' }, @{ Path = '\Microsoft\Windows\Customer Experience Improvement Program\';
+          Name = 'UsbCeip' }, @{ Path = '\Microsoft\Windows\DiskDiagnostic\'; Name =
+          'Microsoft-Windows-DiskDiagnosticDataCollector' }, @{ Path = '\Microsoft\Windows\Maintenance\'; Name =
+          'WinSAT' }, @{ Path = '\Microsoft\Windows\Media Center\'; Name = 'ehPrivJob' }, @{ Path =
+          '\Microsoft\Windows\NetTrace\'; Name = 'GatherNetworkInfo' }, @{ Path = '\Microsoft\Windows\SettingSync\';
+          Name = 'BackupTask' }, @{ Path = '\Microsoft\Windows\SettingSync\'; Name = 'MetadataSync' }, @{ Path =
+          '\Microsoft\Windows\SettingSync\'; Name = 'NetworkStateChangeTask' })
+
+          $changed = 0
+
+          foreach ($task in $tasks) { $existing = Get-ScheduledTask -TaskPath $task.Path -TaskName $task.Name
+          -ErrorAction SilentlyContinue; if ($existing) { Enable-ScheduledTask -TaskPath $task.Path -TaskName $task.Name
+          -ErrorAction Stop | Out-Null; $changed++ } }
+
+          Write-Host "    [OK] Re-enabled $changed present reviewed task(s)" -ForegroundColor Green
+        caution: >-
+          Task availability varies by Windows release. This does not claim to disable all Windows diagnostics; review
+          the task list before use.
+        docs: Uses explicit TaskPath and TaskName values so missing or version-specific tasks are skipped safely.
+        source: https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/disable-scheduledtask
+        manual: false
+      - id: TEL09
+        name: Disable Windows Insider Preview enrollment
+        description: Prevents a device from opting into Windows Insider Preview builds through the PreviewBuilds policy values.
+        recommend: []
+        tags:
+          - telemetry
+          - privacy
+          - evidence-reviewed
+          - command-reviewed
+        code: |-
+          $path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds"
+          if (-not (Test-Path $path)) { New-Item -Path $path -Force | Out-Null }
+          Set-ItemProperty -Path $path -Name "AllowBuildPreview" -Value 0 -Type DWord -Force
+          Set-ItemProperty -Path $path -Name "EnableConfigFlighting" -Value 0 -Type DWord -Force
+          Write-Host "    [OK] Windows Insider Preview enrollment disabled" -ForegroundColor Green
+        checkCode: |-
+          $value = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds" -Name "AllowBuildPreview" -ErrorAction SilentlyContinue).AllowBuildPreview
+
+          if ($value -eq 0) { Write-Host "    [OK] Windows Insider Preview enrollment policy is disabled"
+          -ForegroundColor Green } else { Write-Host "    [MISSING] Windows Insider Preview enrollment policy is not disabled" -ForegroundColor Yellow }
+        revertCode: |-
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds" -Name "AllowBuildPreview"
+          -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\PreviewBuilds" -Name "EnableConfigFlighting" -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] Windows Insider Preview enrollment policy removed" -ForegroundColor Green
+        caution: >-
+          This does not manage camera, microphone, or location permissions. It can affect devices intentionally enrolled
+          in Insider testing.
+        docs: Use Windows Settings privacy controls for individual application access to camera, microphone, and location.
+        source: https://learn.microsoft.com/en-us/windows-insider/business/manage-windows-insider-preview
+        manual: false
+      - id: TEL11
+        name: Disable optional app diagnostics and inking personalization
+        description: >-
+          Reduces optional app-to-app diagnostic access and implicit inking/typing personalization using Microsoft-documented
+          policy and current-user settings. This does not disable required Windows diagnostic data, updates, security, or
+          account services.
+        recommend: Recommended, Network & Privacy, IRL Streamer, Gaming, Competitive, Paranoid, VTuber Gaming
+        tags:
+          - telemetry
+          - tracking
+          - privacy
+          - evidence-reviewed
+          - command-reviewed
+        code: |-
+          $appPrivacyPath = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy"
+          $inputPath = "HKCU:\Software\Microsoft\InputPersonalization"
+          Save-PWRegistryValue $appPrivacyPath "LetAppsGetDiagnosticInfo"
+          Save-PWRegistryValue $inputPath "RestrictImplicitTextCollection"
+          Save-PWRegistryValue $inputPath "RestrictImplicitInkCollection"
+          if (-not (Test-Path $appPrivacyPath)) { New-Item -Path $appPrivacyPath -Force | Out-Null }
+          if (-not (Test-Path $inputPath)) { New-Item -Path $inputPath -Force | Out-Null }
+          New-ItemProperty -Path $appPrivacyPath -Name "LetAppsGetDiagnosticInfo" -PropertyType DWord -Value 2 -Force | Out-Null
+          New-ItemProperty -Path $inputPath -Name "RestrictImplicitTextCollection" -PropertyType DWord -Value 1 -Force | Out-Null
+          New-ItemProperty -Path $inputPath -Name "RestrictImplicitInkCollection" -PropertyType DWord -Value 1 -Force | Out-Null
+          Write-Host "    [OK] Optional app diagnostics and implicit inking/typing personalization restricted" -ForegroundColor Green
+        checkCode: |-
+          $appValue = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy" -Name "LetAppsGetDiagnosticInfo" -ErrorAction SilentlyContinue).LetAppsGetDiagnosticInfo
+          $textValue = (Get-ItemProperty -Path "HKCU:\Software\Microsoft\InputPersonalization" -Name "RestrictImplicitTextCollection" -ErrorAction SilentlyContinue).RestrictImplicitTextCollection
+          $inkValue = (Get-ItemProperty -Path "HKCU:\Software\Microsoft\InputPersonalization" -Name "RestrictImplicitInkCollection" -ErrorAction SilentlyContinue).RestrictImplicitInkCollection
+          if ($appValue -eq 2 -and $textValue -eq 1 -and $inkValue -eq 1) {
+            Write-Host "    [OK] Optional app diagnostics and implicit inking/typing personalization are restricted" -ForegroundColor Green
+          } else {
+            Write-Host "    [MISSING] Optional app diagnostics and implicit inking/typing personalization are not fully restricted" -ForegroundColor Yellow
+          }
+        revertCode: |-
+          Restore-PWRegistryValue "HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy" "LetAppsGetDiagnosticInfo"
+          Restore-PWRegistryValue "HKCU:\Software\Microsoft\InputPersonalization" "RestrictImplicitTextCollection"
+          Restore-PWRegistryValue "HKCU:\Software\Microsoft\InputPersonalization" "RestrictImplicitInkCollection"
+        caution: >-
+          These settings reduce optional diagnostic access and implicit personalization. They do not remove required Windows
+          diagnostic data or every device identifier, and current-user input settings apply to the account running the script.
+        docs: Use the generated Check mode before Apply and run Undo only from the same Windows account used for Apply.
+        source: https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services
+        manual: false
+      - id: TEL10
+        name: Review Microsoft Copilot app controls (manual)
+        description: >-
+          The legacy TurnOffWindowsCopilot policy is subject to deprecation. Review the current Microsoft Copilot app
+          control documented for your Windows version; Recall snapshot control remains separately covered by TEL06.
+        recommend: []
+        tags:
+          - telemetry
+          - ai
+          - manual
+          - evidence-reviewed
+        code: |-
+          Write-Host "    [MANUAL] Review the current Microsoft Copilot app policy for your Windows version." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm Copilot app availability and the chosen app-control path on this device." -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert only the documented policy or app change you intentionally made." -ForegroundColor Cyan
+        source: https://learn.microsoft.com/en-us/windows/client-management/manage-windows-copilot
+        caution: The legacy TurnOffWindowsCopilot policy is subject to deprecation and does not describe every current Copilot experience.
+        docs: Use TEL06 for supported Recall snapshot control; use Microsoft’s current Copilot guidance for application control.
+        manual: true
+  - category: System Core & Exploit Mitigation
+    description: >-
+      Enables ASLR, DEP, CFG, SEHOP, LSA Protection, and UAC hardening. Disables SMBv1, Remote Assistance, clipboard
+      sync, and memory dumps. Includes anti-fingerprinting and Vanguard compatibility checks.
+    children:
+      - id: SYS01
+        name: Review legacy telemetry-service changes (manual)
+        description: >-
+          This legacy combined telemetry action duplicated TEL01 and conflicted with the edition-aware TEL07 policy.
+          It remains guidance only so the generated script cannot force an unsupported consumer diagnostic-data value.
+        recommend: []
+        tags:
+          - system
+          - telemetry
+          - manual
+          - evidence-reviewed
+        code: |-
+          Write-Host "    [MANUAL] Use TEL07 rather than this legacy combined telemetry action." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Check the edition-aware TEL07 diagnostic-data policy instead." -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert only documented service or policy changes made outside PrivacyWarden." -ForegroundColor Cyan
+        source: https://learn.microsoft.com/en-us/windows/privacy/configure-windows-diagnostic-data-in-your-organization
+        caution: Diagnostic data off is not supported on consumer editions; forcing it to 0 can conflict with supported Windows behavior.
+        docs: TEL07 is the reviewed automatic diagnostic-data control. This legacy combination does not run automatically.
+        manual: true
+      - id: SYS02
+        name: Restrict Cortana web search and location
+        description: Disables Cortana voice assistant and web search integration to prevent data collection and unwanted indexing.
+        recommend: Minimal, Recommended, Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - system
+        code: |
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search" -Name "AllowCortana" -PropertyType DWord -Value 0 -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search" -Name "AllowSearchToUseLocation" -PropertyType DWord -Value 0 -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search" -Name "DisableWebSearch" -PropertyType DWord -Value 1 -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search" -Name "ConnectedSearchUseWeb" -PropertyType DWord -Value 0 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search" -Name "AllowCortana" -ErrorAction SilentlyContinue)."AllowCortana"
+
+          if ($a -eq 0) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search" -Name "AllowCortana" -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search" -Name "AllowSearchToUseLocation" -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search" -Name "DisableWebSearch" -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search" -Name "ConnectedSearchUseWeb" -ErrorAction SilentlyContinue
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: SYS03
+        name: Disable Advertising ID and app personalization
+        description: Disables the Windows advertising ID that apps use for personalized ads and tracking.
+        recommend: Minimal, Recommended, Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - system
+        code: |
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo" -Name "DisabledByGroupPolicy" -PropertyType DWord -Value 1 -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AdvertisingInfo" -Name "Enabled" -PropertyType DWord -Value 0 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo" -Name "DisabledByGroupPolicy" -ErrorAction SilentlyContinue)."DisabledByGroupPolicy"
+
+          if ($a -eq 1) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo" -Name "DisabledByGroupPolicy" -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AdvertisingInfo" -Name "Enabled" -ErrorAction SilentlyContinue
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: SYS04
+        name: Disable Location Tracking
+        description: Disables Windows location services and sensor tracking to prevent physical location data collection.
+        recommend: Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - system
+        code: |
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors" -Name "DisableLocation" -PropertyType DWord -Value 1 -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}" -Name "SensorPermissionState" -PropertyType DWord -Value 0 -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location" -Name "Value" -PropertyType DWord -Value 0 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors" -Name "DisableLocation" -ErrorAction SilentlyContinue)."DisableLocation"
+
+          if ($a -eq 1) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors" -Name "DisableLocation" -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}" -Name "SensorPermissionState" -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location" -Name "Value" -ErrorAction SilentlyContinue
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: SYS05
+        name: Disable Wi-Fi Sense and Hotspot Sharing
+        description: Disables automatic Wi-Fi sharing and hotspot connections to prevent network exposure.
+        recommend: Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - system
+        code: |
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\PolicyManager\default\WiFi\AllowWiFiHotSpotReporting" -Name "value" -PropertyType DWord -Value 0 -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\config" -Name "AutoConnectAllowedOEM" -PropertyType DWord -Value 0 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\PolicyManager\default\WiFi\AllowWiFiHotSpotReporting" -Name "value" -ErrorAction SilentlyContinue)."value"
+
+          if ($a -eq 0) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\PolicyManager\default\WiFi\AllowWiFiHotSpotReporting" -Name "value" -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\config" -Name "AutoConnectAllowedOEM" -ErrorAction SilentlyContinue
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: SYS06
+        name: Disable Activity History
+        description: Disables Windows activity history and timeline tracking to prevent local activity recording.
+        recommend: Minimal, Recommended, Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - system
+        code: |
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Name "EnableActivityFeed" -PropertyType DWord -Value 0 -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Name "PublishUserActivities" -PropertyType DWord -Value 0 -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Name "UploadUserActivities" -PropertyType DWord -Value 0 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Name "EnableActivityFeed" -ErrorAction SilentlyContinue)."EnableActivityFeed"
+
+          if ($a -eq 0) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Name "EnableActivityFeed" -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Name "PublishUserActivities" -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Name "UploadUserActivities" -ErrorAction SilentlyContinue
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: SYS07
+        name: Disable Clipboard History and Cloud Sync
+        description: Disables clipboard history and cross-device clipboard sync to prevent clipboard data leaks.
+        recommend: Streamer, VTuber Gaming, Paranoid
+        tags:
+          - system
+        code: |
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Name "AllowClipboardHistory" -PropertyType DWord -Value 0 -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Name "AllowCrossDeviceClipboard" -PropertyType DWord -Value 0 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Name "AllowClipboardHistory" -ErrorAction SilentlyContinue)."AllowClipboardHistory"
+
+          if ($a -eq 0) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Name "AllowClipboardHistory" -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Name "AllowCrossDeviceClipboard" -ErrorAction SilentlyContinue
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: SYS08
+        name: Disable Tailored Experiences
+        description: Disables Windows tailored experiences and personalized content based on diagnostic data.
+        recommend: Minimal, Recommended, Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - system
+        code: |
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent" -Name "DisableTailoredExperiencesWithDiagnosticData" -PropertyType DWord -Value 1 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent" -Name "DisableTailoredExperiencesWithDiagnosticData" -ErrorAction
+          SilentlyContinue)."DisableTailoredExperiencesWithDiagnosticData"
+
+          if ($a -eq 1) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent" -Name "DisableTailoredExperiencesWithDiagnosticData" -ErrorAction SilentlyContinue
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: SYS09
+        name: Disable Windows Error Reporting
+        description: Disables Windows Error Reporting (WER) to prevent crash data and memory dumps from being sent to Microsoft.
+        recommend: Minimal, Recommended, Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - system
+        code: |
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting" -Name "Disabled" -PropertyType DWord -Value 1 -Force
+
+          Set-Service -Name "WerSvc" -StartupType Disabled -ErrorAction SilentlyContinue
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting" -Name "Disabled" -ErrorAction SilentlyContinue)."Disabled"
+
+          if ($a -eq 1) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting" -Name "Disabled" -ErrorAction SilentlyContinue
+
+          Set-Service -Name "WerSvc" -StartupType Manual -ErrorAction SilentlyContinue
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: SYS10
+        name: Disable Microsoft Compatibility Telemetry
+        description: Disables Microsoft Compatibility Appraiser and related telemetry tasks that periodically collect system data.
+        recommend: Minimal, Recommended, Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - system
+        code: |
+          Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Application Experience\" -TaskName "Microsoft Compatibility Appraiser" -ErrorAction SilentlyContinue
+
+          Disable-ScheduledTask -TaskPath "\Microsoft\Windows\Application Experience\" -TaskName "ProgramDataUpdater" -ErrorAction SilentlyContinue
+
+          Set-Service -Name "WerSvc" -StartupType Disabled -ErrorAction SilentlyContinue
+        checkCode: |
+          $a = (Get-ScheduledTask -TaskPath "\Microsoft\Windows\Application Experience\" -TaskName "Microsoft Compatibility Appraiser" -ErrorAction SilentlyContinue).State
+
+          if ($a -eq "Disabled") { return $true } else { return $false }
+        revertCode: |
+          Enable-ScheduledTask -TaskPath "\Microsoft\Windows\Application Experience\" -TaskName "Microsoft Compatibility Appraiser" -ErrorAction SilentlyContinue
+
+          Enable-ScheduledTask -TaskPath "\Microsoft\Windows\Application Experience\" -TaskName "ProgramDataUpdater" -ErrorAction SilentlyContinue
+
+          Set-Service -Name "WerSvc" -StartupType Manual -ErrorAction SilentlyContinue
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: SYS11
+        name: Disable Always install with elevated privileges
+        description: Prevents Windows Installer from silently escalating to SYSTEM — blocks malicious MSI installers.
+        recommend: Recommended, IRL Streamer, Gaming, Competitive, Paranoid, VTuber Gaming
+        tags:
+          - system
+          - exploit-mitigation
+        code: |
+          $hklmPath = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer"
+          $hkcuPath = "HKCU:\SOFTWARE\Policies\Microsoft\Windows\Installer"
+          if (-not (Test-Path $hklmPath)) { New-Item -Path $hklmPath -Force | Out-Null }
+          if (-not (Test-Path $hkcuPath)) { New-Item -Path $hkcuPath -Force | Out-Null }
+          Set-ItemProperty -Path $hklmPath -Name "AlwaysInstallElevated" -Value 0 -Type DWord -Force
+          Set-ItemProperty -Path $hkcuPath -Name "AlwaysInstallElevated" -Value 0 -Type DWord -Force
+          Write-Host "    [OK] AlwaysInstallElevated disabled (HKLM + HKCU)" -ForegroundColor Green
+        checkCode: |
+          $hklmVal = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer" -Name "AlwaysInstallElevated" -ErrorAction SilentlyContinue).AlwaysInstallElevated
+
+          $hkcuVal = (Get-ItemProperty -Path "HKCU:\SOFTWARE\Policies\Microsoft\Windows\Installer" -Name "AlwaysInstallElevated" -ErrorAction SilentlyContinue).AlwaysInstallElevated
+
+          if ($hklmVal -eq 0 -and $hkcuVal -eq 0) { Write-Host "    [OK] AlwaysInstallElevated is disabled" -ForegroundColor Green } else { Write-Host "    [MISSING] AlwaysInstallElevated is NOT disabled"
+          -ForegroundColor Yellow }
+        revertCode: |-
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer" -Name "AlwaysInstallElevated"
+          -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKCU:\SOFTWARE\Policies\Microsoft\Windows\Installer" -Name "AlwaysInstallElevated"
+          -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] AlwaysInstallElevated policy removed" -ForegroundColor Green 
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: SYS13
+        name: Enable Security Audit Policy (Process & Registry)
+        description: >-
+          Enables Windows audit policy for Process Creation, Process Termination, and Registry access. These are
+          critical for forensic investigation and threat detection — without them, malware can execute and modify the
+          registry with no trace in the Security event log. Required for effective Sysmon correlation.
+        recommend: Recommended, IRL Streamer, Paranoid, VTuber Gaming
+        tags:
+          - system
+          - audit
+          - forensics
+          - sysmon
+        code: |-
+          auditpol /set /subcategory:"Process Creation" /success:enable 2>$null
+          auditpol /set /subcategory:"Process Termination" /success:enable 2>$null
+          auditpol /set /subcategory:"Registry" /success:enable /failure:enable 2>$null
+          auditpol /set /subcategory:"Logon" /success:enable /failure:enable 2>$null
+          auditpol /set /subcategory:"Account Logon" /success:enable /failure:enable 2>$null
+          Write-Host "    [OK] Audit policy enabled for Process Creation, Termination, Registry, and Logon events" -ForegroundColor Green 
+        checkCode: |-
+          $result = auditpol /get /subcategory:"Process Creation" 2>$null
+          if ($result -match "Success") { Write-Host "    [OK] Process Creation auditing is enabled" -ForegroundColor Green } else { Write-Host "    [MISSING] Process Creation auditing is not enabled" -ForegroundColor Yellow } 
+        revertCode: |-
+          auditpol /set /subcategory:"Process Creation" /success:disable 2>$null
+          auditpol /set /subcategory:"Process Termination" /success:disable 2>$null
+          auditpol /set /subcategory:"Registry" /success:disable /failure:disable 2>$null
+          Write-Host "    [OK] Audit policy reverted to defaults" -ForegroundColor Green 
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: SYS14
+        name: Disable NVIDIA Telemetry Container
+        description: >-
+          Stops and disables NvContainerLocalSystem — the NVIDIA background service that sends telemetry data to
+          NVIDIA's OpenTelemetry pipeline (prod.otel.kaizen.nvidia.com). This service runs as SYSTEM and makes regular
+          outbound connections to AWS-hosted NVIDIA telemetry endpoints. Disabling it does not affect GPU performance or
+          gaming. The display driver container (NVDisplay.ContainerLocalSystem) is left untouched.
+        recommend: Recommended, Paranoid, VTuber Gaming
+        tags:
+          - telemetry
+          - nvidia
+          - privacy
+          - evidence-reviewed
+          - command-reviewed
+        code: |-
+          Stop-Service NvContainerLocalSystem -Force -ErrorAction SilentlyContinue
+          Set-Service NvContainerLocalSystem -StartupType Disabled -ErrorAction SilentlyContinue
+          reg add "HKLM\SOFTWARE\NVIDIA Corporation\NvControlPanel2\Client" /v "OptInOrOutPreference" /t REG_DWORD /d 0 /f 2>$null
+          reg add "HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\Global\Startup" /v "SendTelemetryData" /t REG_DWORD /d 0 /f 2>$null
+          Write-Host "    [OK] NVIDIA telemetry container disabled" -ForegroundColor Green 
+        checkCode: |-
+          $service = Get-CimInstance Win32_Service -Filter "Name='NvContainerLocalSystem'" -ErrorAction SilentlyContinue
+
+          if (-not $service -or $service.StartMode -eq "Disabled") { Write-Host "    [OK] NVIDIA telemetry container is disabled or absent" -ForegroundColor Green } else { Write-Host "    [MISSING] NVIDIA telemetry container
+          StartMode: $($service.StartMode)" -ForegroundColor Yellow }
+        revertCode: |-
+          Set-Service NvContainerLocalSystem -StartupType Automatic -ErrorAction SilentlyContinue
+          Start-Service NvContainerLocalSystem -ErrorAction SilentlyContinue
+          Write-Host "    [OK] NVIDIA telemetry container re-enabled" -ForegroundColor Green 
+        manual: false
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: SYS15
+        name: Disable CDP (Cross Device Platform / Phone Link)
+        description: >-
+          Disables the Connected Devices Platform service (CDPSvc), which powers Microsoft's Phone Link, Cross Device
+          Resume, and cross-device clipboard sync. This service runs CrossDeviceResume.exe in the background and makes
+          network connections to Microsoft servers. It is unnecessary if you don't use Phone Link or Windows
+          cross-device features.
+        recommend: Recommended, Paranoid, IRL Streamer, VTuber Gaming
+        tags:
+          - telemetry
+          - privacy
+          - network
+          - evidence-reviewed
+          - command-reviewed
+        code: |-
+          Stop-Service CDPSvc -Force -ErrorAction SilentlyContinue
+          Set-Service CDPSvc -StartupType Disabled -ErrorAction SilentlyContinue
+          Stop-Service CDPUserSvc -Force -ErrorAction SilentlyContinue
+          reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\System" /v "EnableCdp" /t REG_DWORD /d 0 /f 2>$null
+          reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\CDP" /v "CdpSessionUserAuthzPolicy" /t REG_DWORD /d 0 /f 2>$null
+          reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\CDP" /v "EnableRemoteLaunchToast" /t REG_DWORD /d 0 /f 2>$null
+          reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\CDP" /v "NearShareChannelUserAuthzPolicy" /t REG_DWORD /d 0 /f 2>$null
+          Write-Host "    [OK] CDP / Cross Device Platform disabled" -ForegroundColor Green 
+        checkCode: |-
+          $service = Get-CimInstance Win32_Service -Filter "Name='CDPSvc'" -ErrorAction SilentlyContinue
+
+          if (-not $service -or $service.StartMode -eq "Disabled") { Write-Host "    [OK] Cross Device Platform service is disabled or absent" -ForegroundColor Green } else { Write-Host "    [MISSING] Cross Device Platform service
+          StartMode: $($service.StartMode)" -ForegroundColor Yellow }
+        revertCode: |-
+          Set-Service CDPSvc -StartupType Automatic -ErrorAction SilentlyContinue
+          Start-Service CDPSvc -ErrorAction SilentlyContinue
+          reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows\System" /v "EnableCdp" /f 2>$null
+          Write-Host "    [OK] CDP re-enabled" -ForegroundColor Green 
+        manual: false
+        source: https://www.ncsc.gov.uk/collection/device-security-guidance/platform-guides/windows
+        caution: Review remote-management, logging, and cross-device dependencies before applying system controls.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+  - category: Malware Prevention & Info-Stealer Defense
+    description: >-
+      Blocks info-stealers, script malware, macro droppers, and fileless persistence. Scans for existing artifacts from
+      Redline, Aurora, Vidar, Raccoon, and Lumma stealers. Protects browser credential stores.
+    children:
+      - id: MAL01
+        name: Enable Windows Defender Real-Time Protection
+        description: Ensures Windows Defender real-time monitoring and cloud-delivered protection are active.
+        recommend: Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - malware
+        code: |
+          Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction SilentlyContinue
+          Set-MpPreference -MAPSReporting 2 -ErrorAction SilentlyContinue
+          Set-MpPreference -SubmitSamplesConsent 1 -ErrorAction SilentlyContinue
+          Set-MpPreference -CloudBlockLevel High -ErrorAction SilentlyContinue
+        checkCode: |
+          $a = (Get-MpPreference -ErrorAction SilentlyContinue).DisableRealtimeMonitoring
+          if ($a -eq $false) { return $true } else { return $false }
+        revertCode: |
+          Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
+          Set-MpPreference -MAPSReporting 0 -ErrorAction SilentlyContinue
+          Set-MpPreference -SubmitSamplesConsent 2 -ErrorAction SilentlyContinue
+          Set-MpPreference -CloudBlockLevel 0 -ErrorAction SilentlyContinue
+        source: https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-overview
+        caution: Defender and audit-first controls require active supported Microsoft Defender protection.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: MAL02
+        name: Enable Windows Defender Cloud Protection
+        description: Enables cloud-delivered protection for near-instant detection of new threats with maximum blocking level.
+        recommend: Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - malware
+        code: |
+          Set-MpPreference -CloudBlockLevel High -ErrorAction SilentlyContinue
+          Set-MpPreference -CloudTimeout 50 -ErrorAction SilentlyContinue
+        checkCode: |
+          $a = (Get-MpPreference -ErrorAction SilentlyContinue).CloudBlockLevel
+          if ($a -eq 2) { return $true } else { return $false }
+        revertCode: |
+          Set-MpPreference -CloudBlockLevel 0 -ErrorAction SilentlyContinue
+          Set-MpPreference -CloudTimeout 30 -ErrorAction SilentlyContinue
+        source: https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-overview
+        caution: Defender and audit-first controls require active supported Microsoft Defender protection.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: MAL03
+        name: Enable Microsoft Defender Network Protection (Audit Mode)
+        description: >-
+          Enables Microsoft Defender Network Protection in audit mode so potential malicious-domain, phishing, and
+          command-and-control blocks are recorded before enforcement.
+        recommend: []
+        tags:
+          - malware
+          - audit-first
+          - medium-risk
+          - evidence-reviewed
+        code: |-
+          $stateDir = Join-Path $env:ProgramData "PrivacyWarden"
+
+          $statePath = Join-Path $stateDir "defender-network-protection.json"
+
+          if (-not (Test-Path $stateDir)) { New-Item -Path $stateDir -ItemType Directory -Force | Out-Null }
+
+          $previous = [int](Get-MpPreference -ErrorAction Stop).EnableNetworkProtection
+
+          if (-not (Test-Path $statePath)) { @{ EnableNetworkProtection = $previous } | ConvertTo-Json | Set-Content
+          -Path $statePath -Encoding UTF8 }
+
+          Set-MpPreference -EnableNetworkProtection AuditMode -ErrorAction Stop
+
+          Write-Host "    [OK] Defender Network Protection set to Audit mode; prior state backed up" -ForegroundColor Green
+        checkCode: |-
+          $mode = (Get-MpPreference -ErrorAction Stop).EnableNetworkProtection
+
+          if ($mode -eq 2) { Write-Host "    [OK] Defender Network Protection is in Audit mode" -ForegroundColor Green }
+          else { Write-Host "    [MISSING] Defender Network Protection is not in Audit mode (value: $mode)"
+          -ForegroundColor Yellow }
+        revertCode: |-
+          $statePath = Join-Path $env:ProgramData "PrivacyWarden\defender-network-protection.json"
+
+          if (-not (Test-Path $statePath)) { throw "No PrivacyWarden backup was found; refusing to guess the prior Defender Network Protection state." }
+
+          $previous = [int]((Get-Content $statePath -Raw | ConvertFrom-Json).EnableNetworkProtection)
+
+          $target = switch ($previous) { 0 { "Disabled" } 1 { "Enabled" } 2 { "AuditMode" } default { throw "Unsupported backed-up Defender Network Protection state: $previous" } }
+
+          Set-MpPreference -EnableNetworkProtection $target -ErrorAction Stop
+
+          Remove-Item $statePath -Force
+
+          Write-Host "    [OK] Defender Network Protection restored to its prior state" -ForegroundColor Green
+        caution: >-
+          Requires Microsoft Defender Antivirus to be active with real-time, behavior, and cloud-delivered protection
+          enabled. Review audit events before changing the setting to Block mode.
+        docs: >-
+          Microsoft documents Audit and Block modes. Audit mode records potential blocks without interrupting creator
+          applications, browsers, or game launchers.
+        source: https://learn.microsoft.com/en-us/defender-endpoint/evaluate-network-protection
+      - id: MAL04
+        name: Enable Windows Defender PUA Protection
+        description: Enables Potentially Unwanted Application (PUA) protection to block adware and bundled malware.
+        recommend: Minimal, Recommended, Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - malware
+        code: |
+          Set-MpPreference -PUAProtection Enabled -ErrorAction SilentlyContinue
+        checkCode: |
+          $a = (Get-MpPreference -ErrorAction SilentlyContinue).PUAProtection
+          if ($a -eq 1) { return $true } else { return $false }
+        revertCode: |
+          Set-MpPreference -PUAProtection Disabled -ErrorAction SilentlyContinue
+        source: https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-overview
+        caution: Defender and audit-first controls require active supported Microsoft Defender protection.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: MAL05
+        name: Enable Microsoft Defender ASR Rules (Audit Mode)
+        description: >-
+          Adds Attack Surface Reduction rules in audit mode so their impact can be reviewed before any block-mode
+          deployment.
+        recommend: []
+        tags:
+          - malware
+          - audit-first
+          - high-risk
+          - evidence-reviewed
+        code: |-
+          $reviewedIds = @('26190899-1602-49e8-8b27-eb1d0a1ce869', '3b576869-a4ec-4529-8536-b80a7769e899',
+          '5beb7efe-fd9a-4556-801d-275e5ffc04cc', '92e97fa1-2edf-4476-bdd6-9dd0b4dddc7b',
+          'd4f940ab-401b-4efc-aadc-ad5f3c50688a', '9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2',
+          'be9ba2d9-53ea-4cdc-84e5-9b1eeee46550', '75668c1f-73b5-4cf0-bb93-3ecf5cb7cc84')
+
+          $stateDir = Join-Path $env:ProgramData "PrivacyWarden"
+
+          $statePath = Join-Path $stateDir "asr-audit-review.json"
+
+          if (-not (Test-Path $stateDir)) { New-Item -Path $stateDir -ItemType Directory -Force | Out-Null }
+
+          $pref = Get-MpPreference -ErrorAction Stop
+
+          $existing = @{}
+
+          for ($i = 0; $i -lt $pref.AttackSurfaceReductionRules_Ids.Count; $i++) {
+          $existing[[string]$pref.AttackSurfaceReductionRules_Ids[$i]] =
+          [int]$pref.AttackSurfaceReductionRules_Actions[$i] }
+
+          if (-not (Test-Path $statePath)) { @{ Existing = $existing } | ConvertTo-Json -Depth 4 | Set-Content -Path $statePath -Encoding UTF8 }
+
+          foreach ($id in $reviewedIds) { if (-not $existing.ContainsKey($id)) { Add-MpPreference
+          -AttackSurfaceReductionRules_Ids $id -AttackSurfaceReductionRules_Actions AuditMode -ErrorAction Stop } }
+
+          Write-Host "    [OK] Missing reviewed ASR rules added in Audit mode; existing rules were preserved"
+          -ForegroundColor Green
+        checkCode: |-
+          $reviewedIds = @('26190899-1602-49e8-8b27-eb1d0a1ce869', '3b576869-a4ec-4529-8536-b80a7769e899',
+          '5beb7efe-fd9a-4556-801d-275e5ffc04cc', '92e97fa1-2edf-4476-bdd6-9dd0b4dddc7b',
+          'd4f940ab-401b-4efc-aadc-ad5f3c50688a', '9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2',
+          'be9ba2d9-53ea-4cdc-84e5-9b1eeee46550', '75668c1f-73b5-4cf0-bb93-3ecf5cb7cc84')
+
+          $pref = Get-MpPreference -ErrorAction Stop
+
+          $auditCount = 0
+
+          for ($i = 0; $i -lt $pref.AttackSurfaceReductionRules_Ids.Count; $i++) { if (($reviewedIds -contains
+          [string]$pref.AttackSurfaceReductionRules_Ids[$i]) -and ([int]$pref.AttackSurfaceReductionRules_Actions[$i]
+          -eq 2)) { $auditCount++ } }
+
+          if ($auditCount -ge 1) { Write-Host "    [OK] $auditCount reviewed ASR rule(s) are in Audit mode"
+          -ForegroundColor Green } else { Write-Host "    [MISSING] No reviewed ASR audit rules were found"
+          -ForegroundColor Yellow }
+        revertCode: |-
+          $reviewedIds = @('26190899-1602-49e8-8b27-eb1d0a1ce869', '3b576869-a4ec-4529-8536-b80a7769e899',
+          '5beb7efe-fd9a-4556-801d-275e5ffc04cc', '92e97fa1-2edf-4476-bdd6-9dd0b4dddc7b',
+          'd4f940ab-401b-4efc-aadc-ad5f3c50688a', '9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2',
+          'be9ba2d9-53ea-4cdc-84e5-9b1eeee46550', '75668c1f-73b5-4cf0-bb93-3ecf5cb7cc84')
+
+          $statePath = Join-Path $env:ProgramData "PrivacyWarden\asr-audit-review.json"
+
+          if (-not (Test-Path $statePath)) { throw "No PrivacyWarden ASR backup was found; refusing to remove rules whose prior state is unknown." }
+
+          $backup = Get-Content $statePath -Raw | ConvertFrom-Json
+
+          $existingBefore = @{}
+
+          if ($backup.Existing) { $backup.Existing.PSObject.Properties | ForEach-Object { $existingBefore[$_.Name] =
+          [int]$_.Value } }
+
+          foreach ($id in $reviewedIds) { if (-not $existingBefore.ContainsKey($id)) { Remove-MpPreference
+          -AttackSurfaceReductionRules_Ids $id -ErrorAction SilentlyContinue } }
+
+          Remove-Item $statePath -Force
+
+          Write-Host "    [OK] ASR rules introduced by PrivacyWarden were removed; pre-existing rules were preserved"
+          -ForegroundColor Green
+        caution: >-
+          Audit results must be reviewed before any rule is enforced. Block mode can affect creator tools, game
+          launchers, installers, build tools, and macros.
+        docs: >-
+          Microsoft recommends an audit period before enforcing ASR rules. This tool does not move the selected rules to
+          Block mode automatically.
+        source: https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-deployment-test
+      - id: MAL06
+        name: Enable Controlled Folder Access (Audit Mode)
+        description: >-
+          Enables Controlled Folder Access in audit mode to identify writes that would be blocked, without interrupting
+          games, media exports, or streaming software.
+        recommend: []
+        tags:
+          - malware
+          - audit-first
+          - high-risk
+          - evidence-reviewed
+        code: |-
+          $stateDir = Join-Path $env:ProgramData "PrivacyWarden"
+
+          $statePath = Join-Path $stateDir "controlled-folder-access.json"
+
+          if (-not (Test-Path $stateDir)) { New-Item -Path $stateDir -ItemType Directory -Force | Out-Null }
+
+          $previous = [int](Get-MpPreference -ErrorAction Stop).EnableControlledFolderAccess
+
+          if (-not (Test-Path $statePath)) { @{ EnableControlledFolderAccess = $previous } | ConvertTo-Json |
+          Set-Content -Path $statePath -Encoding UTF8 }
+
+          Set-MpPreference -EnableControlledFolderAccess AuditMode -ErrorAction Stop
+
+          Write-Host "    [OK] Controlled Folder Access set to Audit mode; prior state backed up" -ForegroundColor Green
+        checkCode: |-
+          $mode = (Get-MpPreference -ErrorAction Stop).EnableControlledFolderAccess
+
+          if ($mode -eq 2) { Write-Host "    [OK] Controlled Folder Access is in Audit mode" -ForegroundColor Green }
+          else { Write-Host "    [MISSING] Controlled Folder Access is not in Audit mode (value: $mode)"
+          -ForegroundColor Yellow }
+        revertCode: |-
+          $statePath = Join-Path $env:ProgramData "PrivacyWarden\controlled-folder-access.json"
+
+          if (-not (Test-Path $statePath)) { throw "No PrivacyWarden backup was found; refusing to guess the prior Controlled Folder Access state." }
+
+          $previous = [int]((Get-Content $statePath -Raw | ConvertFrom-Json).EnableControlledFolderAccess)
+
+          $target = switch ($previous) { 0 { "Disabled" } 1 { "Enabled" } 2 { "AuditMode" } default { throw "Unsupported backed-up Controlled Folder Access state: $previous" } }
+
+          Set-MpPreference -EnableControlledFolderAccess $target -ErrorAction Stop
+
+          Remove-Item $statePath -Force
+
+          Write-Host "    [OK] Controlled Folder Access restored to its prior state" -ForegroundColor Green
+        caution: >-
+          Audit first. Block mode can prevent legitimate games and creator applications from writing saves, project
+          files, recordings, or exports.
+        docs: Review audit events and allow only verified required applications before considering Block mode.
+        source: https://learn.microsoft.com/en-us/defender-endpoint/controlled-folder-access-configure
+      - id: MAL07
+        name: Enable Windows Defender Exploit Protection (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - malware
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: MAL08
+        name: Review Windows Sandbox feature (manual)
+        description: Reviews whether Windows Sandbox should be enabled on the physical host. Windows Sandbox cannot be enabled reliably from inside another Windows Sandbox or a VM without supported nested virtualization.
+        recommend: []
+        tags:
+          - malware
+          - manual
+          - vm-sensitive
+          - evidence-reviewed
+        code: |-
+          Write-Host "    [MANUAL] Review Windows Sandbox on the physical host or a VM with supported nested virtualization; this tool will not enable nested Sandbox features." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm the Windows Sandbox optional feature and virtualization support in Windows Features and firmware/VM settings." -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Disable Windows Sandbox from Windows Features only after reviewing dependent workflows." -ForegroundColor Cyan
+        source: https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/
+        caution: Windows Sandbox is a host feature. It is unavailable inside Windows Sandbox itself and requires supported virtualization; enabling it may require a reboot.
+        docs: Review the Microsoft Windows Sandbox requirements and enable it from the physical host or a VM configured for nested virtualization. Do not treat a successful check in a guest as proof that the host supports it.
+        manual: true
+      - id: MAL09
+        name: Scan Info-Stealer Indicators (Audit-First)
+        description: >-
+          Checks selected persistence locations and suspicious scheduled-task paths without deleting files or disabling
+          tasks automatically.
+        recommend: []
+        tags:
+          - malware
+          - info-stealer
+          - audit-first
+          - high-risk
+          - evidence-reviewed
+        code: |-
+          $artifacts = @("$env:APPDATA\winlogon.exe", "$env:APPDATA\Armory", "$env:APPDATA\atomic",
+          "$env:LOCALAPPDATA\Temp\win.exe", "$env:LOCALAPPDATA\Temp\update.exe")
+
+          $found = $artifacts | Where-Object { Test-Path $_ }
+
+          if ($found) { $found | ForEach-Object { Write-Host "    [REVIEW] Potential indicator: $_" -ForegroundColor Yellow } } else { Write-Host "    [OK] No configured path indicators found" -ForegroundColor Green }
+
+          Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskPath -notmatch
+          "Microsoft|Adobe|Google|Mozilla" -and $_.Actions.Execute -match "AppData|Temp" } | ForEach-Object { Write-Host
+          "    [REVIEW] Scheduled task: $($_.TaskName) -> $($_.Actions.Execute)" -ForegroundColor Yellow }
+        checkCode: |-
+          $artifacts = @("$env:APPDATA\winlogon.exe", "$env:APPDATA\Armory", "$env:APPDATA\atomic",
+          "$env:LOCALAPPDATA\Temp\win.exe", "$env:LOCALAPPDATA\Temp\update.exe")
+
+          $found = $artifacts | Where-Object { Test-Path $_ }
+
+          if ($found) { $found | ForEach-Object { Write-Host "    [REVIEW] Potential indicator: $_" -ForegroundColor Yellow } } else { Write-Host "    [OK] No configured path indicators found" -ForegroundColor Green }
+
+          Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskPath -notmatch
+          "Microsoft|Adobe|Google|Mozilla" -and $_.Actions.Execute -match "AppData|Temp" } | ForEach-Object { Write-Host
+          "    [REVIEW] Scheduled task: $($_.TaskName) -> $($_.Actions.Execute)" -ForegroundColor Yellow }
+        revertCode: 'Write-Host "    [INFO] Audit-only scan: nothing was changed." -ForegroundColor Cyan'
+        manual: false
+        caution: >-
+          A matching name or path is not proof of malware. Preserve evidence and confirm with Microsoft Defender,
+          Sysmon, or a qualified incident-response workflow before removing anything.
+        docs: The scan is observational. It makes no deletion, ACL, Defender exclusion, or scheduled-task change.
+        source: >-
+          https://www.microsoft.com/en-us/security/blog/2025/05/21/lumma-stealer-breaking-down-the-delivery-techniques-and-capabilities-of-a-prolific-infostealer/
+      - id: MAL10
+        name: Protect browser credential stores (ACL hardening) (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - malware
+          - info-stealer
+          - credential-protection
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: MAL11
+        name: Disable Test Signing Mode (Vanguard VAN1067 fix)
+        description: Ensures bcdedit TESTSIGNING is off — required for Vanguard (VAN1067) and prevents unsigned rootkit loading.
+        recommend: Gaming, Competitive, Recommended, Paranoid, IRL Streamer, VTuber Gaming
+        tags:
+          - malware
+          - anti-cheat-safe
+        code: |
+          $ts = (bcdedit /enum '{current}' 2>$null) | Select-String 'testsigning'
+
+          $ni = (bcdedit /enum '{current}' 2>$null) | Select-String 'nointegritychecks'
+
+          if ($ts -match 'Yes') { bcdedit /set testsigning off 2>$null | Out-Null; Write-Host "    [OK] Test signing mode disabled" -ForegroundColor Green } else { Write-Host "    [SKIP] Test signing was already off" -ForegroundColor DarkGray }
+
+          if ($ni -match 'Yes') { bcdedit /set nointegritychecks off 2>$null | Out-Null; Write-Host "    [OK] Driver integrity checks re-enabled" -ForegroundColor Green } else { Write-Host "    [SKIP] Driver integrity checks were already enforced" -ForegroundColor DarkGray }
+        checkCode: |
+          $ts = (bcdedit /enum '{current}' 2>$null) | Select-String 'testsigning'
+
+          $ni = (bcdedit /enum '{current}' 2>$null) | Select-String 'nointegritychecks'
+
+          if (($ts -notmatch 'Yes') -and ($ni -notmatch 'Yes')) { Write-Host "    [OK] Test signing and integrity checks are properly enforced" -ForegroundColor Green } else { Write-Host "    [MISSING] Test signing or integrity checks are disabled" -ForegroundColor Yellow }
+        revertCode: |-
+          Write-Host "    [INFO] To re-enable test signing (not recommended): bcdedit /set testsigning on"
+          -ForegroundColor Cyan
+        source: https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-overview
+        caution: Defender and audit-first controls require active supported Microsoft Defender protection.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: MAL12
+        name: Enable Homoglyph Attack Protection
+        description: >-
+          Protects against homoglyph attacks (lookalike domain names using similar Unicode characters). Enables URL
+          spoofing detection in browsers.
+        recommend: Paranoid, IRL Streamer
+        tags:
+          - malware
+          - phishing
+          - url-spoofing
+          - unicode-security
+        code: |
+          # Enable homoglyph/IDN spoofing protection in Edge
+
+          $edgePolicyPath = "HKLM:\SOFTWARE\Policies\Microsoft\Edge"
+
+          New-Item -Path $edgePolicyPath -Force | Out-Null
+
+          New-ItemProperty -Path $edgePolicyPath -Name "PreventUnicodePhishing" -Value 1 -PropertyType DWORD -Force |
+          Out-Null
+
+
+          # Enable homoglyph protection in Chrome
+
+          $chromePolicyPath = "HKLM:\SOFTWARE\Policies\Google\Chrome"
+
+          New-Item -Path $chromePolicyPath -Force | Out-Null
+
+          New-ItemProperty -Path $chromePolicyPath -Name "PreventUnicodePhishing" -Value 1 -PropertyType DWORD -Force |
+          Out-Null
+
+
+          Write-Host "    [OK] Homoglyph attack protection enabled — URL spoofing detection active" -ForegroundColor Green
+        checkCode: |
+          $edgePath = "HKLM:\SOFTWARE\Policies\Microsoft\Edge"
+
+          $chromePath = "HKLM:\SOFTWARE\Policies\Google\Chrome"
+
+          $edgeVal = (Get-ItemProperty -Path $edgePath -Name "PreventUnicodePhishing" -ErrorAction
+          SilentlyContinue).PreventUnicodePhishing
+
+          $chromeVal = (Get-ItemProperty -Path $chromePath -Name "PreventUnicodePhishing" -ErrorAction
+          SilentlyContinue).PreventUnicodePhishing
+
+
+          if ($edgeVal -eq 1 -or $chromeVal -eq 1) {
+            Write-Host "    [OK] Homoglyph protection is enabled" -ForegroundColor Green
+          } else {
+            Write-Host "    [MISSING] Homoglyph protection is not enabled" -ForegroundColor Yellow
+          }
+        revertCode: |
+          $edgePath = "HKLM:\SOFTWARE\Policies\Microsoft\Edge"
+          $chromePath = "HKLM:\SOFTWARE\Policies\Google\Chrome"
+          Remove-ItemProperty -Path $edgePath -Name "PreventUnicodePhishing" -ErrorAction SilentlyContinue
+          Remove-ItemProperty -Path $chromePath -Name "PreventUnicodePhishing" -ErrorAction SilentlyContinue
+          Write-Host "    [INFO] Homoglyph protection disabled" -ForegroundColor Cyan
+        source: https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-overview
+        caution: Defender and audit-first controls require active supported Microsoft Defender protection.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+  - category: OBS Hardening
+    description: >-
+      Protects OBS from stream key theft, malicious plugins, and process injection. Configures anti-cheat compatibility
+      for EAC/BattlEye games.
+    children:
+      - id: OBS01
+        name: Disable OBS Auto-Update Check (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - obs
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: OBS02
+        name: Disable OBS Crash Reporting (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - obs
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: OBS03
+        name: OBS Stream Delay (Recommended) (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - obs
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: OBS04
+        name: Disable OBS Network Optimization (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - obs
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: OBS05
+        name: OBS Audio Ducking Prevention (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - obs
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: OBS06
+        name: OBS Browser Source Hardening (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - obs
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+  - category: Discord Hardening
+    description: >-
+      Locks down Discord against token grabbers, IP leaks, WebRTC exposure, and telemetry. Blocks Discord Update.exe
+      abuse and disables rich presence IP correlation.
+    children:
+      - id: DIS01
+        name: Disable Discord Telemetry (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - discord
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: DIS02
+        name: Disable Discord Rich Presence (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - discord
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: DIS03
+        name: Disable Discord Hardware Acceleration (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - discord
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: DIS04
+        name: Disable Discord Auto-Update (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - discord
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: DIS05
+        name: Disable Discord Soundboard (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - discord
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: DIS06
+        name: Disable Discord Overlay (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - discord
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+      - id: DIS08
+        name: Disable Discord voice call WebRTC IP exposure (relay-only) (manual review)
+        description: >-
+          This prior automatic change is not part of the reviewed default baseline. Use the application or Windows
+          interface to make an intentional, reversible choice after reading the caution.
+        recommend: []
+        tags:
+          - discord
+          - ip-protection
+          - vpn-friendly
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          Removed from default profiles because it can disrupt updates, creator workflows, games, peripherals, or
+          supported application behavior. Do not treat it as a universal security control.
+        docs: >-
+          Keep application updates enabled. For application-specific privacy or overlay choices, use the
+          vendor-supported settings interface and confirm the effect in that application.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+  - category: Browser Hardening
+    description: >-
+      Disables browser telemetry, enables strict tracking prevention, blocks Office macro/OLE/DDE attacks, and applies
+      Group Policy telemetry restrictions to Chrome and Edge.
+    children:
+      - id: BRW01
+        name: Disable Chrome Sync
+        description: Disables Chrome browser sync to prevent browsing data from being uploaded to Google.
+        recommend: Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - browser-streamer
+        code: |
+          New-Item -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "SyncDisabled" -PropertyType DWord -Value 1 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "SyncDisabled" -ErrorAction
+          SilentlyContinue)."SyncDisabled"
+
+          if ($a -eq 1) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "SyncDisabled" -ErrorAction
+          SilentlyContinue
+        source: https://chromeenterprise.google/policies/
+        caution: Chrome policy changes can affect sync, sign-in, SSO, password storage, and embedded web workflows.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: BRW02
+        name: Disable Chrome Password Manager
+        description: Disables Chrome's built-in password manager to prevent credential storage in the browser.
+        recommend: Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - browser-streamer
+          - command-reviewed
+        code: |
+          New-Item -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Force | Out-Null
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "PasswordManagerEnabled" -PropertyType DWord -Value 0 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "PasswordManagerEnabled" -ErrorAction SilentlyContinue)."PasswordManagerEnabled"
+
+          if ($a -eq 0) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "PasswordManagerEnabled" -ErrorAction
+          SilentlyContinue
+        source: https://chromeenterprise.google/policies/
+        caution: Chrome policy changes can affect sync, sign-in, SSO, password storage, and embedded web workflows.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: BRW03
+        name: Disable Chrome Metrics Reporting
+        description: >-
+          Disables Chrome metrics and crash reporting to prevent usage data and diagnostic reports from being sent to
+          Google.
+        recommend: Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - browser-streamer
+          - command-reviewed
+        code: |
+          New-Item -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Force | Out-Null
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "MetricsReportingEnabled" -PropertyType DWord -Value 0 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "MetricsReportingEnabled" -ErrorAction SilentlyContinue)."MetricsReportingEnabled"
+
+          if ($a -eq 0) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "MetricsReportingEnabled" -ErrorAction
+          SilentlyContinue
+        source: https://chromeenterprise.google/policies/
+        caution: Chrome policy changes can affect sync, sign-in, SSO, password storage, and embedded web workflows.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: BRW04
+        name: Disable Chrome Network Prediction
+        description: >-
+          Disables Chrome network prediction, preconnect, and prefetching to reduce DNS leakage and connection
+          fingerprinting.
+        recommend: Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - browser-streamer
+          - command-reviewed
+        code: |
+          New-Item -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Force | Out-Null
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "NetworkPredictionOptions" -PropertyType DWord -Value 2 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "NetworkPredictionOptions" -ErrorAction SilentlyContinue)."NetworkPredictionOptions"
+
+          if ($a -eq 2) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "NetworkPredictionOptions" -ErrorAction SilentlyContinue
+        source: https://chromeenterprise.google/policies/
+        caution: Chrome policy changes can affect sync, sign-in, SSO, password storage, and embedded web workflows.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: BRW05
+        name: Disable Chrome Sign-In Personalization
+        description: Disables Chrome sign-in prompt and browser sign-in personalization to prevent Google account data sync.
+        recommend: Streamer, VTuber Gaming, IRL Streamer, Paranoid
+        tags:
+          - browser-streamer
+        code: |
+          New-Item -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "BrowserSignin" -PropertyType DWord -Value 0 -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "SyncDisabled" -PropertyType DWord -Value 1 -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "SigninAllowed" -PropertyType DWord -Value 0 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "BrowserSignin" -ErrorAction
+          SilentlyContinue)."BrowserSignin"
+
+          if ($a -eq 0) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "BrowserSignin" -ErrorAction
+          SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "SyncDisabled" -ErrorAction
+          SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "SigninAllowed" -ErrorAction
+          SilentlyContinue
+        source: https://chromeenterprise.google/policies/
+        caution: Chrome policy changes can affect sync, sign-in, SSO, password storage, and embedded web workflows.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: BRW06
+        name: Block Third-Party Cookies
+        description: Blocks third-party cookies in Chrome to prevent cross-site tracking and ad targeting.
+        recommend: Streamer, VTuber Gaming, Paranoid
+        tags:
+          - browser-streamer
+        code: |
+          New-Item -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Force
+
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "BlockThirdPartyCookies" -PropertyType DWord -Value 1 -Force
+        checkCode: |
+          $a = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "BlockThirdPartyCookies" -ErrorAction SilentlyContinue)."BlockThirdPartyCookies"
+
+          if ($a -eq 1) { return $true } else { return $false }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "BlockThirdPartyCookies" -ErrorAction
+          SilentlyContinue
+        source: https://chromeenterprise.google/policies/
+        caution: Chrome policy changes can affect sync, sign-in, SSO, password storage, and embedded web workflows.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+  - category: Advanced Hardening & Identity Protection
+    description: >-
+      Disables remote access services, location tracking, Bluetooth, and protects your identity by hiding real name and
+      account info. Includes Controlled Folder Access, Print Spooler removal, and HVCI.
+    children:
+      - id: ADV01
+        name: Review Controlled Folder Access enforcement (manual)
+        description: >-
+          Enforcement can block games, capture tools, exports, project files, and save data. PrivacyWarden uses MAL06
+          for the safer Audit mode and leaves Block mode as an explicit manual decision.
+        recommend: []
+        tags:
+          - advanced
+          - ransomware
+          - manual
+          - audit-first
+        risk: high
+        caution: Do not enable Block mode until Audit mode identifies which verified applications need access.
+        code: |-
+          Write-Host "    [MANUAL] Use MAL06 Audit mode first; enable Controlled Folder Access Block mode only after reviewing audit events." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm the current Controlled Folder Access mode in Windows Security." -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert the mode in Windows Security after reviewing affected applications." -ForegroundColor Cyan
+        source: https://learn.microsoft.com/en-us/defender-endpoint/controlled-folder-access-configure
+        docs: Run MAL06 Audit mode and allow only verified applications before considering enforcement.
+        manual: true
+      - id: ADV02
+        name: Disable Remote Registry
+        description: Prevents remote registry access — blocks lateral movement attacks that use the registry as a pivot point.
+        recommend: Recommended, IRL Streamer, Gaming, Competitive, Paranoid, VTuber Gaming
+        tags:
+          - advanced
+          - evidence-reviewed
+          - command-reviewed
+        code: |
+          Save-PWServiceState "RemoteRegistry"
+          Set-Service RemoteRegistry -StartupType Disabled -ErrorAction SilentlyContinue
+          Stop-Service RemoteRegistry -Force -ErrorAction SilentlyContinue
+          Write-Host "    [OK] Remote Registry disabled" -ForegroundColor Green
+        checkCode: |-
+          $service = Get-CimInstance Win32_Service -Filter "Name='RemoteRegistry'" -ErrorAction SilentlyContinue
+
+          if (-not $service -or $service.StartMode -eq "Disabled") { Write-Host "    [OK] Remote Registry is disabled or absent" -ForegroundColor Green } else { Write-Host "    [MISSING] Remote Registry StartMode:
+          $($service.StartMode)" -ForegroundColor Yellow }
+        revertCode: |
+          Restore-PWServiceState "RemoteRegistry"
+        manual: false
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: Advanced controls can affect remote access, peripherals, printing, and gaming compatibility.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: ADV03
+        name: Review WinRM disabling (manual)
+        description: Removes Windows Remote Management — blocks PowerShell-based lateral movement and remote execution.
+        recommend: []
+        tags:
+          - advanced
+          - evidence-reviewed
+          - command-reviewed
+          - manual
+        code: |-
+          Write-Host "    [MANUAL] WinRM can be required for remote administration and management. Review its listener, firewall, and recovery path before disabling it." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm whether WinRM is intentionally required before changing it." -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Restore WinRM only using the recorded prior service and firewall state." -ForegroundColor Cyan
+        manual: true
+        source: https://learn.microsoft.com/en-us/windows/win32/winrm/installation-and-configuration-for-windows-remote-management
+        caution: Disabling WinRM can remove legitimate remote administration and recovery access; do not force a guessed firewall or service default.
+        docs: Document the current listener, firewall, startup, and recovery path before making a manual change.
+      - id: ADV04
+        name: Disable RDP (Remote Desktop)
+        description: Removes Remote Desktop — blocks brute-force RDP attacks and unauthorized remote access.
+        recommend: Recommended, IRL Streamer, Gaming, Competitive, Paranoid, VTuber Gaming
+        tags:
+          - advanced
+        code: |
+          Set-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server" -Name "fDenyTSConnections" -Value 1 -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] RDP disabled" -ForegroundColor Green
+        checkCode: |
+          $pwrdpReg = Get-ItemProperty -Path "HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server" -Name "fDenyTSConnections" -ErrorAction SilentlyContinue
+
+          $pwrdpFw  = Get-NetFirewallRule -DisplayName "Remote Desktop*" -ErrorAction SilentlyContinue | Where-Object {
+          $_.Enabled -eq $true }
+
+          $pwrdpOk  = ($null -ne $pwrdpReg -and $pwrdpReg.fDenyTSConnections -eq 1)
+
+          if ($pwrdpOk -and (-not $pwrdpFw)) {
+            Write-Host "    [OK] RDP is disabled and firewall rules blocked" -ForegroundColor Green
+          } elseif (-not $pwrdpOk) {
+            Write-Host "    [MISSING] RDP is not disabled" -ForegroundColor Yellow
+          } else {
+            Write-Host "    [PARTIAL] RDP registry disabled but firewall rules still active" -ForegroundColor Yellow
+          }
+        revertCode: |
+          Set-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server" -Name "fDenyTSConnections" -Value 0 -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] RDP setting reverted" -ForegroundColor Green
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: Advanced controls can affect remote access, peripherals, printing, and gaming compatibility.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: ADV05
+        name: Disable Print Spooler service (PrintNightmare mitigation)
+        description: Removes PrintNightmare attack vector — safe if you don't use network printing.
+        recommend: Paranoid
+        tags:
+          - advanced
+          - evidence-reviewed
+          - command-reviewed
+        caution: Disables local and network printing. Re-enable if you need to print.
+        code: |
+          Save-PWServiceState "Spooler"
+          Set-Service Spooler -StartupType Disabled -ErrorAction SilentlyContinue
+          Stop-Service Spooler -Force -ErrorAction SilentlyContinue
+          Write-Host "    [OK] Print Spooler disabled" -ForegroundColor Green
+        checkCode: |-
+          $service = Get-CimInstance Win32_Service -Filter "Name='Spooler'" -ErrorAction SilentlyContinue
+
+          if (-not $service -or $service.StartMode -eq "Disabled") { Write-Host "    [OK] Print Spooler is disabled or absent" -ForegroundColor Green } else { Write-Host "    [MISSING] Print Spooler StartMode:
+          $($service.StartMode)" -ForegroundColor Yellow }
+        revertCode: |
+          Restore-PWServiceState "Spooler"
+        manual: false
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: ADV06
+        name: Disable Xbox services (manual review)
+        description: >-
+          This compatibility-sensitive choice is not part of the automatic baseline. Use the supported Windows interface
+          after reviewing the effect on your specific devices and applications.
+        tags:
+          - advanced
+          - manual
+          - evidence-reviewed
+          - command-reviewed
+        code: Write-Host "    [MANUAL] Review this guidance before changing system settings." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant Windows or application settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant Windows or application settings." -ForegroundColor Cyan
+        recommend: []
+        caution: >-
+          Removing this capability can interrupt games, controllers, audio devices, wireless peripherals, application
+          features, or updates. It is not a universal security control.
+        docs: Confirm the effect in Windows Settings and your games or creator applications before relying on the change.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        manual: true
+      - id: ADV07
+        name: Disable Geolocation service
+        description: Prevents Windows from tracking your physical location via GPS, Wi-Fi, and IP geolocation.
+        recommend: Recommended, IRL Streamer, Gaming, Competitive, Paranoid, VTuber Gaming
+        tags:
+          - advanced
+          - location
+          - evidence-reviewed
+          - command-reviewed
+        code: |
+          Save-PWServiceState "lfsvc"
+          Set-Service lfsvc -StartupType Disabled -ErrorAction SilentlyContinue
+          Stop-Service lfsvc -Force -ErrorAction SilentlyContinue
+          Write-Host "    [OK] Geolocation service disabled" -ForegroundColor Green
+        checkCode: |-
+          $service = Get-CimInstance Win32_Service -Filter "Name='lfsvc'" -ErrorAction SilentlyContinue
+
+          if (-not $service -or $service.StartMode -eq "Disabled") { Write-Host "    [OK] Geolocation service is disabled or absent" -ForegroundColor Green } else { Write-Host "    [MISSING] Geolocation service StartMode:
+          $($service.StartMode)" -ForegroundColor Yellow }
+        revertCode: |
+          Restore-PWServiceState "lfsvc"
+        manual: false
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: Advanced controls can affect remote access, peripherals, printing, and gaming compatibility.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: ADV08
+        name: Disable Bluetooth (manual review)
+        description: >-
+          This compatibility-sensitive choice is not part of the automatic baseline. Use the supported Windows interface
+          after reviewing the effect on your specific devices and applications.
+        recommend: []
+        tags:
+          - advanced
+          - manual
+          - evidence-reviewed
+          - command-reviewed
+        caution: >-
+          Removing this capability can interrupt games, controllers, audio devices, wireless peripherals, application
+          features, or updates. It is not a universal security control.
+        code: Write-Host "    [MANUAL] Review this guidance before changing system settings." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant Windows or application settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant Windows or application settings." -ForegroundColor Cyan
+        docs: Confirm the effect in Windows Settings and your games or creator applications before relying on the change.
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        manual: true
+      - id: ADV09
+        name: Enable TPM 2.0 verification
+        description: Verifies TPM 2.0 is present and enabled — required for BitLocker, Windows Hello, and some anti-cheat systems.
+        recommend: IRL Streamer, Gaming, Competitive, Paranoid, VTuber Gaming
+        tags:
+          - advanced
+          - anti-cheat-safe
+        code: |-
+          try {
+            $pwtpm = Get-Tpm -ErrorAction Stop
+            if ($pwtpm.TpmPresent -and $pwtpm.TpmEnabled) {
+              Write-Host "    [OK] TPM 2.0 is present and enabled" -ForegroundColor Green
+            } else {
+              Write-Host "    [MANUAL] TPM is not present or not enabled — enable in BIOS/UEFI" -ForegroundColor Yellow
+            }
+          } catch {
+            Write-Host "    [WARNING] Could not query TPM status: $_" -ForegroundColor Yellow
+          }
+        checkCode: |
+          try {
+            $pwtpm = Get-Tpm -ErrorAction Stop
+            if ($pwtpm.TpmPresent -and $pwtpm.TpmEnabled) {
+              Write-Host "    [OK] TPM 2.0 is present and enabled" -ForegroundColor Green
+            } else {
+              Write-Host "    [MISSING] TPM is not present or not enabled" -ForegroundColor Yellow
+            }
+          } catch {
+            Write-Host "    [MISSING] Could not query TPM status" -ForegroundColor Yellow
+          }
+        revertCode: |-
+          Write-Host "    [INFO] TPM configuration is managed in BIOS/UEFI — no software revert available." -ForegroundColor Cyan
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: Advanced controls can affect remote access, peripherals, printing, and gaming compatibility.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: ADV10
+        name: Investigate suspicious Discord artifacts before removal
+        description: >-
+          PrivacyWarden will not delete files based only on a filename or path. Preserve evidence and confirm a
+          detection with Microsoft Defender or an incident-response workflow first.
+        recommend: []
+        tags:
+          - advanced
+          - discord
+          - token-protection
+          - manual
+          - evidence-reviewed
+          - command-reviewed
+        code: Write-Host "    [MANUAL] Review this guidance before changing system settings." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant Windows or application settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant Windows or application settings." -ForegroundColor Cyan
+        caution: >-
+          Automated deletion can remove legitimate Discord, updater, plugin, or support files and cannot restore them.
+          Treat a filename match as a lead, not proof of malware.
+        docs: >-
+          Use a full Microsoft Defender scan and preserve a copy or hash of suspected files before removal. Reinstall
+          Discord from its official source if compromise is confirmed.
+        source: >-
+          https://www.microsoft.com/en-us/security/blog/2025/05/21/lumma-stealer-breaking-down-the-delivery-techniques-and-capabilities-of-a-prolific-infostealer/
+        manual: true
+      - id: ADV11
+        name: Review HVCI / Memory Integrity (manual)
+        description: >-
+          Memory Integrity can strengthen kernel protection, but driver, firmware, hardware, anti-cheat, capture, and
+          peripheral compatibility must be checked on the specific device before enabling it.
+        recommend: []
+        tags:
+          - advanced
+          - manual
+          - evidence-reviewed
+        risk: high
+        caution: >-
+          Check incompatible drivers and recovery options first. A restart is required, and no game or anti-cheat
+          compatibility outcome is guaranteed by this tool.
+        code: |-
+          Write-Host "    [MANUAL] Check Memory Integrity in Windows Security and resolve incompatible-driver warnings before enabling it." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm HVCI status and driver compatibility in Windows Security." -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert HVCI in Windows Security only after reviewing recovery and compatibility impact." -ForegroundColor Cyan
+        source: https://learn.microsoft.com/en-us/windows/security/hardware-security/enable-virtualization-based-protection-of-code-integrity
+        docs: Test on the actual hardware and applications first; the collection will not enable or disable HVCI automatically.
+        manual: true
+      - id: IDN01
+        name: '[OPTIONAL] Hide account name on login screen'
+        description: >-
+          ⚠️ OPTIONAL — not recommended for most users. After applying this, Windows will not show your username on the
+          login screen. You will need to type your account name manually every time you log in or unlock your PC. Only
+          enable this if you stream your lock screen or share your PC with others and want to hide your Windows account
+          name. To undo: run the Undo option or remove DontDisplayLastUserName from
+          HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System.
+        recommend: ''
+        tags:
+          - identity
+          - opsec
+          - optional
+          - warning
+        code: |
+          Write-Host "    [WARNING] After this runs, you will need to TYPE your Windows account name at every login/unlock." -ForegroundColor Yellow
+
+          Write-Host "    [WARNING] To undo: re-run this script with -Undo, or delete DontDisplayLastUserName from HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -ForegroundColor Yellow
+
+          $sysPath = "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System"
+
+          New-Item -Path $sysPath -Force | Out-Null
+
+          New-ItemProperty -Path $sysPath -Name "DontDisplayLastUserName" -Value 1 -PropertyType DWORD -Force | Out-Null
+
+          New-ItemProperty -Path $sysPath -Name "DontDisplayLockedUserId" -Value 3 -PropertyType DWORD -Force | Out-Null
+
+          Write-Host "    [OK] Account name hidden from login screen" -ForegroundColor Green
+
+          Write-Host "    [INFO] You must now type your username manually at every login. Run -Undo to revert." -ForegroundColor Cyan
+        checkCode: |
+          $v = (Get-ItemProperty -Path "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" -Name "DontDisplayLastUserName" -ErrorAction SilentlyContinue).DontDisplayLastUserName
+
+          if ($v -eq 1) { Write-Host "    [OK] Account name is hidden from login screen" -ForegroundColor Green } else {
+          Write-Host "    [MISSING] Account name is still visible on login screen" -ForegroundColor Yellow }
+        revertCode: |
+          Remove-ItemProperty -Path "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" -Name "DontDisplayLastUserName" -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" -Name "DontDisplayLockedUserId" -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] Login screen restored — your account name will show again at login" -ForegroundColor Green
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: Advanced controls can affect remote access, peripherals, printing, and gaming compatibility.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: IDN02
+        name: Remove real name from Windows user account
+        description: Checks if your Windows display name contains your real name and offers to replace it with a neutral alias.
+        recommend: Paranoid
+        tags:
+          - identity
+          - opsec
+        manual: true
+        code: |-
+          $displayName = (Get-LocalUser -Name $env:USERNAME -ErrorAction SilentlyContinue).FullName
+          \
+                if ($displayName -and $displayName.Length -gt 0) {
+            Write-Host "    [INFO]\ \ Current display name: '$displayName'" -ForegroundColor Cyan
+            Write-Host\
+                \ "    [INFO] This name appears in file paths and OBS window captures." -ForegroundColor\
+                \ Cyan
+            Write-Host "    [MANUAL] To change: Settings > Accounts > Your info,\ \ or: Rename-LocalUser -Name '$env:USERNAME' -NewName 'StreamerAlias'" -ForegroundColor\
+                \ Yellow
+          } else { Write-Host "    [OK] No display name set — account name\ \ is already neutral" -ForegroundColor Green }
+        checkCode: |
+          $displayName = (Get-LocalUser -Name $env:USERNAME -ErrorAction SilentlyContinue).FullName
+
+          if ($displayName -and $displayName.Length -gt 0) { Write-Host "    [INFO] Display name is set to: '$displayName' — review if this contains your real name" -ForegroundColor Yellow } else { Write-Host "    [OK] No display name set" -ForegroundColor Green }
+        revertCode: Write-Host "    [INFO] IDN02 is informational — no changes were made automatically." -ForegroundColor Cyan
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: Advanced controls can affect remote access, peripherals, printing, and gaming compatibility.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: IDN03
+        name: Disable future Windows Recent Files and Quick Access history
+        description: >-
+          Stops Windows from showing future recent-file and frequent-folder entries. It does not delete existing history
+          automatically.
+        recommend: []
+        tags:
+          - identity
+          - opsec
+          - evidence-reviewed
+          - command-reviewed
+        code: |-
+          $path = "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer"
+
+          Set-ItemProperty -Path $path -Name "ShowRecent" -Value 0 -Type DWord -Force
+
+          Set-ItemProperty -Path $path -Name "ShowFrequent" -Value 0 -Type DWord -Force
+
+          Write-Host "    [OK] Future Quick Access history is disabled; existing history was not deleted"
+          -ForegroundColor Green
+        checkCode: |-
+          $value = (Get-ItemProperty -Path "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer" -Name "ShowRecent"
+          -ErrorAction SilentlyContinue).ShowRecent
+
+          if ($value -eq 0) { Write-Host "    [OK] Future Recent Files display is disabled" -ForegroundColor Green }
+          else { Write-Host "    [MISSING] Future Recent Files display is not disabled" -ForegroundColor Yellow }
+        revertCode: |-
+          Remove-ItemProperty -Path "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer" -Name "ShowRecent"
+          -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer" -Name "ShowFrequent"
+          -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] Quick Access history policy values removed" -ForegroundColor Green
+        caution: >-
+          Existing recent-file entries remain until you clear them intentionally. Do not expect Undo to recover any
+          history you manually remove.
+        docs: Use Explorer’s supported privacy settings to clear existing history only after reviewing what will be removed.
+        source: https://support.microsoft.com/en-us/windows/change-privacy-settings-in-windows
+        manual: false
+  - category: IRL Streaming Protection
+    description: >-
+      Specialized protections for IRL streamers: location lockdown, EXIF stripping, hotspot isolation, evil twin
+      prevention, RTMP key protection, UPnP blocking, and standby network leak prevention.
+    children:
+      - id: IRL01
+        name: Disable Windows Location Services
+        description: >-
+          Fully disables the Windows Location Platform — prevents GPS/Wi-Fi positioning from leaking your real-world
+          location.
+        recommend: IRL Streamer
+        tags:
+          - irl
+          - location
+          - evidence-reviewed
+          - command-reviewed
+        code: |
+          Set-Service -Name "lfsvc" -StartupType Disabled -ErrorAction SilentlyContinue
+          Stop-Service -Name "lfsvc" -Force -ErrorAction SilentlyContinue
+          $pwlocPath = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors"
+          if (-not (Test-Path $pwlocPath)) { New-Item -Path $pwlocPath -Force | Out-Null }
+          Set-ItemProperty -Path $pwlocPath -Name "DisableLocation" -Value 1 -Type DWord -Force
+          Set-ItemProperty -Path $pwlocPath -Name "DisableLocationScripting" -Value 1 -Type DWord -Force
+          $pwcapPath = "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location"
+          if (-not (Test-Path $pwcapPath)) { New-Item -Path $pwcapPath -Force | Out-Null }
+          Set-ItemProperty -Path $pwcapPath -Name "Value" -Value "Deny" -Type String -Force
+          Write-Host "    [OK] Windows Location Services disabled and app access denied" -ForegroundColor Green
+        checkCode: |-
+          $service = Get-CimInstance Win32_Service -Filter "Name='lfsvc'" -ErrorAction SilentlyContinue
+
+          $policy = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors" -Name "DisableLocation" -ErrorAction SilentlyContinue).DisableLocation
+
+          if ((-not $service -or $service.StartMode -eq "Disabled") -and $policy -eq 1) { Write-Host "    [OK] Location service and policy are disabled" -ForegroundColor Green } else { Write-Host "    [MISSING] Location service or
+          policy is not fully disabled" -ForegroundColor Yellow }
+        revertCode: |
+          Set-Service -Name "lfsvc" -StartupType Manual -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors" -Name "DisableLocation" -ErrorAction SilentlyContinue
+
+          Set-ItemProperty -Path "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location" -Name "Value" -Value "Allow" -Type String -Force -ErrorAction SilentlyContinue
+
+          Write-Host "    [INFO] Location services restored to default" -ForegroundColor Cyan
+        manual: false
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: IRL privacy controls should be tested on a non-production stream setup before use.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: IRL02
+        name: Disable Explorer thumbnail caching (does not strip EXIF)
+        description: >-
+          Disables selected Explorer thumbnail-cache behavior. It does not remove EXIF or GPS metadata from image files
+          before sharing.
+        recommend: []
+        tags:
+          - irl
+          - location
+          - exif
+          - evidence-reviewed
+          - command-reviewed
+        code: |-
+          $path = "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced"
+          if (-not (Test-Path $path)) { New-Item -Path $path -Force | Out-Null }
+          Set-ItemProperty -Path $path -Name "DisableThumbnailCache" -Value 1 -Type DWord -Force
+          Set-ItemProperty -Path $path -Name "DisableThumbsDBOnNetworkFolders" -Value 1 -Type DWord -Force
+          Write-Host "    [OK] Explorer thumbnail-cache settings updated" -ForegroundColor Green
+        checkCode: |-
+          $value = (Get-ItemProperty -Path "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "DisableThumbnailCache" -ErrorAction SilentlyContinue).DisableThumbnailCache
+
+          if ($value -eq 1) { Write-Host "    [OK] Explorer thumbnail caching is disabled" -ForegroundColor Green } else
+          { Write-Host "    [MISSING] Explorer thumbnail caching is not disabled" -ForegroundColor Yellow }
+        revertCode: |-
+          Remove-ItemProperty -Path "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "DisableThumbnailCache" -ErrorAction SilentlyContinue
+
+          Remove-ItemProperty -Path "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "DisableThumbsDBOnNetworkFolders" -ErrorAction SilentlyContinue
+
+          Write-Host "    [OK] Explorer thumbnail-cache settings restored to Windows defaults" -ForegroundColor Green
+        caution: >-
+          Disabling thumbnail caching can reduce Explorer convenience. Remove photo metadata separately with a supported
+          image workflow before publishing.
+        docs: >-
+          This control reduces local thumbnail persistence only. Verify and remove image metadata before sharing files
+          publicly.
+        source: https://support.microsoft.com/en-us/windows/remove-exif-data-from-photos
+        manual: false
+      - id: IRL03
+        name: Review network category before public streaming
+        description: >-
+          Set only the active hotspot or public Wi-Fi connection to Public through Windows Settings. PrivacyWarden will
+          not reclassify every non-domain network automatically.
+        recommend: []
+        tags:
+          - irl
+          - network
+          - manual
+          - evidence-reviewed
+          - command-reviewed
+        code: Write-Host "    [MANUAL] Review this guidance before changing system settings." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant Windows or application settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant Windows or application settings." -ForegroundColor Cyan
+        caution: >-
+          Changing a trusted home or studio LAN to Public can break local devices, NAS access, casting, and file
+          sharing. Review one connection at a time.
+        docs: >-
+          Windows Settings > Network & internet > select the active connection > Network profile type. Keep trusted
+          private networks private; use Public for untrusted hotspots.
+        source: https://support.microsoft.com/en-us/windows/make-a-wi-fi-network-public-or-private-in-windows
+        manual: true
+      - id: IRL04
+        name: Disable Wi-Fi auto-connect (evil twin prevention)
+        description: Prevents evil twin hotspot attacks by disabling auto-connect to open and previously known networks.
+        recommend: IRL Streamer
+        tags:
+          - irl
+          - network
+        code: |
+          $pwregPath = "HKLM:\SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\config"
+          if (-not (Test-Path $pwregPath)) { New-Item -Path $pwregPath -Force | Out-Null }
+          Set-ItemProperty -Path $pwregPath -Name "AutoConnectAllowedOEM" -Value 0 -Type DWord -Force
+          $pwsensePath = "HKLM:\SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\features"
+          if (-not (Test-Path $pwsensePath)) { New-Item -Path $pwsensePath -Force | Out-Null }
+          Set-ItemProperty -Path $pwsensePath -Name "WiFiSenseCredShared" -Value 0 -Type DWord -Force
+          Set-ItemProperty -Path $pwsensePath -Name "WiFiSenseOpen" -Value 0 -Type DWord -Force
+          Write-Host "    [OK] Wi-Fi auto-connect and Wi-Fi Sense disabled" -ForegroundColor Green
+        checkCode: |
+          $pwval = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\config" -Name "AutoConnectAllowedOEM" -ErrorAction SilentlyContinue).AutoConnectAllowedOEM
+
+          if ($pwval -eq 0) { Write-Host "    [OK] Wi-Fi auto-connect is disabled" -ForegroundColor Green } else {
+          Write-Host "    [MISSING] Wi-Fi auto-connect is still enabled" -ForegroundColor Red }
+        revertCode: |
+          Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\config" -Name "AutoConnectAllowedOEM" -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue
+
+          Write-Host "    [INFO] Wi-Fi auto-connect restored to default" -ForegroundColor Cyan
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: IRL privacy controls should be tested on a non-production stream setup before use.
+        docs: Read the linked primary guidance and use the generated Audit script before applying changes.
+      - id: IRL05
+        name: Review stored streaming credentials before broadcasting
+        description: >-
+          Review Credential Manager and the streaming application’s account settings before sharing a device or going
+          live. PrivacyWarden will not delete credentials automatically.
+        recommend: []
+        tags:
+          - irl
+          - stream-key-protection
+          - manual
+          - evidence-reviewed
+          - command-reviewed
+        code: Write-Host "    [MANUAL] Review this guidance before changing system settings." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant Windows or application settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant Windows or application settings." -ForegroundColor Cyan
+        caution: >-
+          Deleting credentials is irreversible and cmdkey text output is localized. Removing a credential can break a
+          live stream until it is re-entered.
+        docs: >-
+          Open Credential Manager from Windows Search and remove only a credential you positively identify. Rotate a
+          stream key at the provider if you believe it may have been exposed.
+        source: https://support.microsoft.com/en-us/windows/security/credential-manager-in-windows
+        manual: true
+      - id: IRL06
+        name: Review IP-camera and capture-card UPnP exposure (manual)
+        description: >-
+          Review router, camera, capture-card, and Windows discovery settings together. A local Windows service change
+          cannot prove that an upstream router will not retain or create a port mapping.
+        recommend: []
+        tags:
+          - irl
+          - network
+          - evidence-reviewed
+          - command-reviewed
+          - manual
+        code: |-
+          Write-Host "    [MANUAL] Review the router’s UPnP table and the vendor settings for each camera or capture device before changing Windows discovery services." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm router port mappings and device discovery requirements before disabling UPnP-related services." -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Restore only the recorded router and service settings required by verified devices." -ForegroundColor Cyan
+        manual: true
+        source: https://www.cisa.gov/topics/cybersecurity-best-practices
+        caution: Disabling discovery services can break local device setup, capture workflows, and media sharing without proving router-side exposure is resolved.
+        docs: Review the router’s port-forwarding and UPnP table, then apply vendor-supported device settings deliberately.
+      - id: IRL07
+        name: Review Connected Standby network behavior (manual)
+        description: >-
+          Modern Standby behavior is device- and firmware-dependent. Review supported power settings and test sleep,
+          wake, updates, notifications, VPN, and creator-device behavior before changing it.
+        recommend: []
+        tags:
+          - irl
+          - location
+          - network
+          - manual
+        code: |-
+          Write-Host "    [MANUAL] Review supported Modern Standby and power settings for this device before changing them." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Test sleep, wake, VPN, updates, and connected devices after a supported power-setting change." -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Restore the recorded prior power plan and device settings if compatibility regresses." -ForegroundColor Cyan
+        source: https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/modern-standby
+        caution: Unsupported registry overrides can reduce reliability or interfere with updates, wake behavior, VPNs, and connected devices.
+        docs: Use supported Windows power settings and test the actual device; no universal Modern Standby privacy guarantee is claimed.
+        manual: true
+  - category: Extended Threat Blocking (Hosts File)
+    description: >-
+      Blocks known malicious infrastructure at the OS level via the hosts file. Includes IP grabbers, malware C2
+      servers, tracking domains, doxxing data brokers, swatting sites, stalkerware C2, 83,599 domains from Steven
+      Black's unified list, and optional Steven Black category add-ons (fake news, gambling, adult content, social
+      media).
+    children:
+      - id: THR01
+        name: Block IP grabber services (hosts file) (manual review)
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        recommend: []
+        tags:
+          - threat-blocking
+          - ip-protection
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: THR02
+        name: Block KiwiFarms + associated domains (hosts file) (manual review)
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        recommend: []
+        tags:
+          - threat-blocking
+          - harassment
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: THR03
+        name: Block doxxing data broker sites (hosts file) (manual review)
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        recommend: []
+        tags:
+          - threat-blocking
+          - doxxing
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: THR04
+        name: Block phishing + credential theft sites (hosts file) (manual review)
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        recommend: []
+        tags:
+          - threat-blocking
+          - phishing
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: THR05
+        name: Block malware distribution sites (hosts file) (manual review)
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        recommend: []
+        tags:
+          - threat-blocking
+          - malware
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: THR06
+        name: Block botnet command & control (hosts file) (manual review)
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        recommend: []
+        tags:
+          - threat-blocking
+          - botnet
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: THR07
+        name: Block exploit kit domains (hosts file) (manual review)
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        recommend: []
+        tags:
+          - threat-blocking
+          - exploit
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: THR08
+        name: Block RAT + backdoor sites (hosts file) (manual review)
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        recommend: []
+        tags:
+          - threat-blocking
+          - rat-prevention
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: THR09
+        name: Block cryptominer domains (hosts file) (manual review)
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        recommend: []
+        tags:
+          - threat-blocking
+          - cryptominer
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: THR10
+        name: Block swatting coordination sites (hosts file) (manual review)
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        recommend: []
+        tags:
+          - threat-blocking
+          - swatting
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: THR11
+        name: Choose DNS-layer filtering instead of a large hosts list
+        description: >-
+          Do not download or append the Steven Black list to the Windows hosts file. Choose a protective DNS resolver or
+          Windows Defender Network Protection instead.
+        recommend: []
+        tags:
+          - threat-blocking
+          - steven-black
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: THR12
+        name: Block Stalkerware C2 Infrastructure (hosts file) (manual review)
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        recommend: []
+        tags:
+          - threat-blocking
+          - stalkerware
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: SBK01
+        name: 'Steven Black: Block fake news sites (manual review)'
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        tags:
+          - steven-black
+          - optional
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        recommend: []
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: SBK02
+        name: 'Steven Black: Block gambling sites (manual review)'
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        tags:
+          - steven-black
+          - optional
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        recommend: []
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: SBK03
+        name: 'Steven Black: Block adult content sites (manual review)'
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        tags:
+          - steven-black
+          - optional
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        recommend: []
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver
+      - id: SBK04
+        name: 'Steven Black: Block social media sites (manual review)'
+        description: >-
+          This prior hosts-file action is now manual guidance. Prefer an upstream protective DNS or Defender control
+          rather than modifying the local hosts file.
+        tags:
+          - steven-black
+          - optional
+          - manual
+          - evidence-reviewed
+          - medium-risk
+        code: |-
+          Write-Host "    [MANUAL] Review the guidance in PrivacyWarden before changing this setting." -ForegroundColor Yellow
+        checkCode: |-
+          Write-Host "    [MANUAL] Confirm this choice in the relevant application or Windows settings."
+          -ForegroundColor Cyan
+        revertCode: |-
+          Write-Host "    [MANUAL] Revert this choice in the relevant application or Windows settings." -ForegroundColor Cyan
+        recommend: []
+        manual: true
+        caution: >-
+          This collection no longer writes these domains to hosts. Static hosts lists can create false positives, are
+          difficult to maintain, and are not a replacement for endpoint protection.
+        docs: >-
+          Use the DNS-layer guidance in the review notes. If you previously applied a PrivacyWarden hosts list, restore
+          your verified hosts backup and ensure the Windows DNS Client service is not disabled.
+        source: https://www.cisa.gov/resources-tools/services/protective-domain-name-system-dns-resolver

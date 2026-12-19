@@ -2,14 +2,14 @@
 
 > Windows hardening for streamers, VTubers, and anyone who's tired of getting their IP grabbed.
 
-> **Legacy companion repository.** This repository preserves the historical v3.x PrivacyWarden source and documentation. It is **not** the current production hardening collection and its old direct-download instructions must not be used for a current Windows system. The active tool is [privwarden.org/tool](https://privwarden.org/tool); the active, signed v5.2 command-review release is published from [Gearlight-Labs/privacywarden-files](https://github.com/Gearlight-Labs/privacywarden-files) once its official release tag is available. Read [LEGACY_COMPANION.md](LEGACY_COMPANION.md) before using any historical material here.
+> **Historical and current-source repository.** The v3.x implementation below is retained as historical reference. The current public-reviewed collection is [`collections/windows_v503.yaml`](collections/windows_v503.yaml), with static review scripts and reports under [`scripts/`](scripts/) and [`docs/`](docs/). The live tool is [privwarden.org/tool](https://privwarden.org/tool); review the collection and generated script before running anything. Read [LEGACY_COMPANION.md](LEGACY_COMPANION.md) before using the historical sections.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-cyan.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-blue.svg)](https://privwarden.org)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-blue.svg)](https://privwarden.org)
 [![Website](https://img.shields.io/badge/Website-privwarden.org-cyan.svg)](https://privwarden.org)
-[![Version](https://img.shields.io/badge/Collection-v5.0.0-cyan.svg)](CHANGELOG.md)
-[![Steps](https://img.shields.io/badge/Steps-103-green.svg)](collections/windows.yaml)
+[![Version](https://img.shields.io/badge/Collection-v5.2.1-cyan.svg)](CHANGELOG.md)
+[![Steps](https://img.shields.io/badge/Steps-107-green.svg)](collections/windows.yaml)
 
 **Made by Aya Yoki (AyaYokiVT) — [Gearlight Labs](https://github.com/Gearlight-Labs)**
 
@@ -29,11 +29,26 @@ The threat model is different when you're a streamer or VTuber. You're not worri
 
 ## Current official path
 
-For a current system, use the active tool at **[privwarden.org/tool](https://privwarden.org/tool)**. The active collection is reviewed separately from this historical repository, exposes Apply, Audit, and Undo scopes clearly, and publishes checksums and signature material with its official release.
+For a current system, use the active tool at **[privwarden.org/tool](https://privwarden.org/tool)**. The public reviewed source is [`collections/windows_v503.yaml`](collections/windows_v503.yaml), and the release repository contains the private deployment and release workflow. The current collection exposes Apply, Audit, and Undo scopes clearly.
 
-Do **not** use `irm ... | iex`, old raw GitHub URLs, or the historical collection in this repository as a current installation method. If you are researching the v3.x implementation, clone it locally and treat it as archived technical reference material only.
+Do **not** use `irm ... | iex`, blindly run copied commands, or treat a profile as a compatibility guarantee. Review the YAML, run the static validators, use Check/Audit first, and keep a recovery path before applying changes. The historical v3.x implementation remains below for reference only.
 
 ---
+
+
+## Current reviewed public source
+
+The current command-reviewed collection is published here so users can inspect the hardening logic instead of trusting an opaque download:
+
+- [Current Windows collection](collections/windows_v503.yaml) — 107 reviewed actions, 10 categories, and explicit manual-only boundaries
+- [Collection safety validator](scripts/validate-reviewed-collection.mjs)
+- [Command inventory review](scripts/review-hardening-commands.mjs)
+- [Generated-script validator](scripts/validate-generated-hardening-scripts.mjs)
+- [Static collection audit](docs/HARDENING_COLLECTION_STATIC_AUDIT.md)
+- [Command inventory](docs/HARDENING_COMMAND_INVENTORY.md)
+- [Generated-script validation report](docs/HARDENING_GENERATED_SCRIPT_VALIDATION.md)
+
+These files are static review and generation inputs. They do not execute Windows commands on the GitHub runner or on the machine viewing the repository. Windows runtime compatibility still needs testing in a disposable supported Windows environment.
 
 ## Historical v3.x reference
 
