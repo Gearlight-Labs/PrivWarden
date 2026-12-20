@@ -63,11 +63,19 @@ function reviewAction(action) {
   return findings.length ? findings : ["PASS: complete Apply/Audit/Undo metadata and no static high-risk pattern detected"];
 }
 
+function profileReferenceCount(action) {
+  if (Array.isArray(action.recommend)) return action.recommend.filter((profile) => String(profile).trim()).length;
+  return String(action.recommend ?? "")
+    .split(",")
+    .map((profile) => profile.trim())
+    .filter(Boolean).length;
+}
+
 const duplicateIds = [...byId.entries()].filter(([, entries]) => entries.length > 1);
 const duplicateNames = [...byName.entries()].filter(([, entries]) => entries.length > 1);
 const rows = actions.map((action) => {
   const findings = reviewAction(action);
-  return `| ${action.id} | ${escapeCell(action.category)} | ${action.manual ? "Manual-only" : "Automatic"} | ${action.recommend?.length ?? 0} | ${findings.join("; ")} |`;
+  return `| ${action.id} | ${escapeCell(action.category)} | ${action.manual ? "Manual-only" : "Automatic"} | ${profileReferenceCount(action)} | ${findings.join("; ")} |`;
 });
 
 const report = [

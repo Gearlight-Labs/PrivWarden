@@ -2129,7 +2129,7 @@ actions:
 
           Write-Host "    [OK] RDP disabled" -ForegroundColor Green
         checkCode: |
-          $pwrdpReg = Get-ItemProperty -Path "HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server" -Name "fDenyTSConnections" -ErrorAction SilentlyContinue
+          $pwrdpReg = Get-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server" -Name "fDenyTSConnections" -ErrorAction SilentlyContinue
 
           $pwrdpFw  = Get-NetFirewallRule -DisplayName "Remote Desktop*" -ErrorAction SilentlyContinue | Where-Object {
           $_.Enabled -eq $true }
@@ -2349,7 +2349,7 @@ actions:
 
           Write-Host "    [WARNING] To undo: re-run this script with -Undo, or delete DontDisplayLastUserName from HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -ForegroundColor Yellow
 
-          $sysPath = "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System"
+          $sysPath = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
 
           New-Item -Path $sysPath -Force | Out-Null
 
@@ -2361,14 +2361,14 @@ actions:
 
           Write-Host "    [INFO] You must now type your username manually at every login. Run -Undo to revert." -ForegroundColor Cyan
         checkCode: |
-          $v = (Get-ItemProperty -Path "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" -Name "DontDisplayLastUserName" -ErrorAction SilentlyContinue).DontDisplayLastUserName
+          $v = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name "DontDisplayLastUserName" -ErrorAction SilentlyContinue).DontDisplayLastUserName
 
           if ($v -eq 1) { Write-Host "    [OK] Account name is hidden from login screen" -ForegroundColor Green } else {
           Write-Host "    [MISSING] Account name is still visible on login screen" -ForegroundColor Yellow }
         revertCode: |
-          Remove-ItemProperty -Path "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" -Name "DontDisplayLastUserName" -ErrorAction SilentlyContinue
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name "DontDisplayLastUserName" -ErrorAction SilentlyContinue
 
-          Remove-ItemProperty -Path "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" -Name "DontDisplayLockedUserId" -ErrorAction SilentlyContinue
+          Remove-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name "DontDisplayLockedUserId" -ErrorAction SilentlyContinue
 
           Write-Host "    [OK] Login screen restored — your account name will show again at login" -ForegroundColor Green
         source: https://www.cisa.gov/topics/cybersecurity-best-practices
@@ -2377,22 +2377,20 @@ actions:
       - id: IDN02
         name: Remove real name from Windows user account
         description: Checks if your Windows display name contains your real name and offers to replace it with a neutral alias.
-        recommend: Paranoid
+        recommend: []
         tags:
           - identity
           - opsec
         manual: true
         code: |-
           $displayName = (Get-LocalUser -Name $env:USERNAME -ErrorAction SilentlyContinue).FullName
-          \
-                if ($displayName -and $displayName.Length -gt 0) {
-            Write-Host "    [INFO]\ \ Current display name: '$displayName'" -ForegroundColor Cyan
-            Write-Host\
-                \ "    [INFO] This name appears in file paths and OBS window captures." -ForegroundColor\
-                \ Cyan
-            Write-Host "    [MANUAL] To change: Settings > Accounts > Your info,\ \ or: Rename-LocalUser -Name '$env:USERNAME' -NewName 'StreamerAlias'" -ForegroundColor\
-                \ Yellow
-          } else { Write-Host "    [OK] No display name set — account name\ \ is already neutral" -ForegroundColor Green }
+          if ($displayName -and $displayName.Length -gt 0) {
+            Write-Host "    [INFO] Current display name: '$displayName'" -ForegroundColor Cyan
+            Write-Host "    [INFO] This name can appear in file paths and OBS window captures." -ForegroundColor Cyan
+            Write-Host "    [MANUAL] To change it, use Settings > Accounts > Your info, or review Rename-LocalUser before running it." -ForegroundColor Yellow
+          } else {
+            Write-Host "    [OK] No display name is set — review the account identity if needed." -ForegroundColor Green
+          }
         checkCode: |
           $displayName = (Get-LocalUser -Name $env:USERNAME -ErrorAction SilentlyContinue).FullName
 

@@ -40,6 +40,15 @@ for (const [profile, selected] of profiles) {
 
 const manualActions = actions.filter((action) => action.manual === true);
 for (const action of manualActions) {
+  const recommendations = Array.isArray(action.recommend)
+    ? action.recommend.filter((profile) => String(profile).trim())
+    : String(action.recommend ?? "")
+        .split(",")
+        .map((profile) => profile.trim())
+        .filter(Boolean);
+  if (recommendations.length) {
+    failures.push(`${action.id}: manual-only action must not be assigned to a profile.`);
+  }
   const applyCode = String(action.code ?? "");
   if (!applyCode.includes("[MANUAL]")) {
     failures.push(`${action.id}: manual step does not emit a manual-only notice.`);
